@@ -10,8 +10,9 @@
          necesitaba parches de CornerRadius en el diálogo y en cada botón (F-12). -->
 
     <StackPanel MaxWidth="380" Spacing="8">
-        <TextBlock x:Name="VersionText" FontWeight="SemiBold"
-                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        <!-- Sin color de acento (crítica de diseño, 2026-12-12): era decoración, y con un acento rojo la versión se
+             leía como un aviso. La negrita ya la separa de las notas. -->
+        <TextBlock x:Name="VersionText" FontWeight="SemiBold" />
         <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
             <TextBlock x:Name="NotesText" TextWrapping="Wrap" FontSize="13" />

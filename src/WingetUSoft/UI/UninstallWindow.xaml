@@ -71,7 +71,17 @@
                                  Width="220" Height="32"
                                  VerticalAlignment="Center"
                                  AutomationProperties.LabeledBy="{Binding ElementName=txtBuscarLabel}"
-                                 TextChanged="TxtBuscar_TextChanged" />
+                                 TextChanged="TxtBuscar_TextChanged">
+                            <!-- Foco neutro: con un acento rojo, el subrayado parecía un error al lado del botón de
+                                 peligro (NeutralFocusTextBoxResources.xaml). -->
+                            <TextBox.Resources>
+                                <ResourceDictionary>
+                                    <ResourceDictionary.MergedDictionaries>
+                                        <ResourceDictionary Source="ms-appx:///UI/NeutralFocusTextBoxResources.xaml" />
+                                    </ResourceDictionary.MergedDictionaries>
+                                </ResourceDictionary>
+                            </TextBox.Resources>
+                        </TextBox>
                         <TextBlock x:Name="txtContador"
                                    VerticalAlignment="Center"
                                    Style="{StaticResource CaptionTextBlockStyle}"
