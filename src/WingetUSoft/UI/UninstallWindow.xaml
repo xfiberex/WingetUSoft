@@ -29,7 +29,6 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <!-- Actions + Search Bar. Botones y buscador comparten línea y el WrapPanel baja el buscador a la siguiente
@@ -83,7 +82,7 @@
 
             <!-- Main Split: List + Log. El registro va plegado y su fila es Auto hasta que se despliega (LogExpander,
                  F-17): "Actividad" suele estar vacía salvo durante una desinstalación; plegado, solo ocupa su cabecera. -->
-            <Grid Grid.Row="2" Margin="0,0,0,8">
+            <Grid Grid.Row="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="3*" />
                     <RowDefinition Height="Auto" />
@@ -170,36 +169,44 @@
                 <!-- Registro plegable (F-17): se abre solo al empezar la operación y ante un error (LogExpander). -->
                 <Expander x:Name="expLog"
                           Grid.Row="2"
-                          Header="Actividad"
                           HorizontalAlignment="Stretch"
                           VerticalAlignment="Stretch"
                           HorizontalContentAlignment="Stretch"
                           VerticalContentAlignment="Stretch"
                           Padding="12">
+                    <!-- La cabecera del registro ES la barra de estado (crítica de diseño, 2026-12-12), como en la ventana
+                         principal: una franja en vez de dos. txtEstado sigue siendo la región activa (LiveRegion) y el nombre
+                         accesible del Expander es el del registro (ApplyLocalizedStrings). -->
+                    <Expander.Header>
+                        <Grid ColumnSpacing="12" Padding="0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="txtEstado"
+                                       Grid.Column="0"
+                                       Text="Listo."
+                                       Style="{StaticResource BodyStrongTextBlockStyle}"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+                            <ProgressRing x:Name="progressRing"
+                                          Grid.Column="1"
+                                          IsActive="False"
+                                          Width="20" Height="20" />
+                            <!-- Lo que hay al desplegar: sin este rótulo, la cabecera parecería solo un mensaje. -->
+                            <TextBlock x:Name="txtLogHeader"
+                                       Grid.Column="2"
+                                       Text="Actividad"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </Expander.Header>
                     <local:ActivityLog x:Name="activityLog" MaxLines="200" />
                 </Expander>
             </Grid>
 
-            <!-- Status Bar -->
-            <Border Grid.Row="3" Style="{StaticResource CompactCardStyle}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="txtEstado"
-                               Grid.Column="0"
-                               Text="Listo."
-                               Style="{StaticResource BodyStrongTextBlockStyle}"
-                               TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center" />
-                    <ProgressRing x:Name="progressRing"
-                                  Grid.Column="1"
-                                  IsActive="False"
-                                  Width="20" Height="20"
-                                  Margin="12,0,0,0" />
-                </Grid>
-            </Border>
         </Grid>
     </Grid>
 </Window>

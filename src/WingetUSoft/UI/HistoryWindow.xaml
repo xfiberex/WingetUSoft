@@ -6,13 +6,20 @@
     xmlns:local="using:WingetUSoft"
     Title="Historial de actualizaciones">
 
-    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <!-- Sin botón «Cerrar» (crítica de diseño, 2026-12-12): Historial era la única ventana con pie propio, y solo
+         para cerrar, que ya hacen la X de la barra de título y Esc. Es una ventana de consulta, sin nada que guardar
+         ni cancelar; Esc cierra desde cualquier control (los desplegables abiertos se lo quedan antes, y se cierran
+         ellos primero). -->
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+          KeyboardAcceleratorPlacementMode="Hidden">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="Escape" Invoked="CloseAccelerator_Invoked" />
+        </Grid.KeyboardAccelerators>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Custom Title Bar -->
@@ -67,7 +74,7 @@
 
         <!-- History List -->
         <Border Grid.Row="3" Style="{StaticResource TableCardStyle}"
-                Margin="16,0,16,12">
+                Margin="16,0,16,16">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -164,10 +171,5 @@
             </Grid>
         </Border>
 
-        <!-- Buttons -->
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="16,0,16,16">
-            <Button x:Name="btnCerrar" Content="Cerrar" MinWidth="120" Height="36"
-                    Click="BtnCerrar_Click" />
-        </StackPanel>
     </Grid>
 </Window>

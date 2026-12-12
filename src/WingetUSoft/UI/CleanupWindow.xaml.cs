@@ -64,7 +64,9 @@ public sealed partial class CleanupWindow : Window
         colTipo.Text = L.T("cleanup.colType");
         colTamano.Text = L.T("cleanup.colSize");
         colPrograma.Text = L.T("cleanup.colProgram");
-        expLog.Header = L.T("log.activity");
+        // La cabecera del registro es la barra de estado: el rótulo va a un lado y al nombre accesible.
+        txtLogHeader.Text = L.T("log.activity");
+        AutomationProperties.SetName(expLog, L.T("log.activity"));
         activityLog.SetAccessibleName(L.T("log.activity"));
         if (!progressRing.IsActive) txtEstado.Text = L.T("status.ready");
     }

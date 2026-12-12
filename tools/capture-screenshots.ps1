@@ -233,9 +233,15 @@ function Capture-Dialog($mainWindow, $mainHwnd, [string]$menuItem, [string]$prob
 # Un DropDownButton (Herramientas/Ayuda) expone ExpandCollapse, no Invoke — igual que en MenuActions
 # de los UI tests. Sus ítems de MenuFlyout cuelgan del árbol de la propia ventana (XamlRoot), así que
 # se buscan como descendientes de $window, no del escritorio.
+# Abre un menú: un DropDownButton expone ExpandCollapse; un Button con Flyout (Ayuda, en la barra de título
+# desde la crítica de diseño de 2026-12-12) solo Invoke, y pulsarlo abre el menú igual.
 function Expand-Element($element) {
-    $pattern = $element.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
-    $pattern.Expand()
+    $pattern = $null
+    if ($element.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
+        $pattern.Expand()
+    } else {
+        Invoke-Element $element
+    }
 }
 
 # La consulta lanza winget y tarda; se espera a que el ListView tenga filas reales.

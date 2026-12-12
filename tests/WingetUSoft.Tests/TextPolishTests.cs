@@ -36,7 +36,6 @@ public sealed class TextPolishTests
     /// <summary>Cada clave con recuento tiene sus dos formas en los cinco idiomas.</summary>
     [Theory]
     [InlineData("search.found")]
-    [InlineData("search.countLabel")]
     [InlineData("confirm.updateBody")]
     [InlineData("notif.updatedSuccess")]
     [InlineData("status.updatesFound")]

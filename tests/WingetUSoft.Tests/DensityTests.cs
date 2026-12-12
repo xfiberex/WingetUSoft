@@ -133,17 +133,48 @@ public sealed class DensityTests
     }
 
     /// <summary>
-    /// La barra de estado es la cabecera del registro (crítica de diseño, 2026-12-12): una franja en vez de dos, y
-    /// fuera del ScrollViewer de la página para que el progreso siga a la vista en ventanas bajas.
+    /// La barra de estado es la cabecera del registro en todas las ventanas con lista (crítica de diseño, 2026-12-12):
+    /// una franja en vez de dos, con un rótulo que dice qué hay al desplegarla. En la principal, además, fuera del
+    /// ScrollViewer de la página, para que el progreso siga a la vista en ventanas bajas.
     /// </summary>
-    [Fact]
-    public void MainWindow_StatusIsTheLogHeader_PinnedOutsideThePage()
+    [Theory]
+    [InlineData("MainWindow")]
+    [InlineData("SearchWindow")]
+    [InlineData("UninstallWindow")]
+    [InlineData("CleanupWindow")]
+    public void Status_IsTheLogHeader(string window)
     {
-        var doc = Load("MainWindow");
+        var doc = Load(window);
         var status = doc.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "txtEstado");
+        var header = doc.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "txtLogHeader");
 
         Assert.Contains(status.Ancestors(), a => a.Name == Presentation + "Expander.Header");
+        Assert.Contains(header.Ancestors(), a => a.Name == Presentation + "Expander.Header");
         Assert.DoesNotContain(status.Ancestors(), a => (string?)a.Attribute(Xaml + "Name") == "ContentScroller");
+
+        string code = string.Concat(Directory.EnumerateFiles(UiDirectory(), window + "*.cs").Select(File.ReadAllText));
+        Assert.Contains("AutomationProperties.SetName(expLog,", code, StringComparison.Ordinal);
+        Assert.DoesNotContain("expLog.Header =", code, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Historial no tiene pie propio: era la única ventana con un botón solo para cerrar. Se cierra con la X y con Esc.
+    /// </summary>
+    [Fact]
+    public void History_HasNoCloseButton_AndClosesWithEscape()
+    {
+        var doc = Load("HistoryWindow");
+
+        Assert.DoesNotContain(doc.Descendants(), e => (string?)e.Attribute(Xaml + "Name") == "btnCerrar");
+        Assert.Contains(doc.Descendants(Presentation + "KeyboardAccelerator"),
+            k => (string?)k.Attribute("Key") == "Escape" && (string?)k.Attribute("Invoked") == "CloseAccelerator_Invoked");
+    }
+
+    /// <summary>Buscar dice el recuento una vez, en la barra de estado, no también bajo el buscador.</summary>
+    [Fact]
+    public void Search_SaysTheCountOnce()
+    {
+        Assert.DoesNotContain(Load("SearchWindow").Descendants(), e => (string?)e.Attribute(Xaml + "Name") == "txtContador");
     }
 
     private static XDocument Load(string window) => XDocument.Load(Path.Combine(UiDirectory(), window + ".xaml"));

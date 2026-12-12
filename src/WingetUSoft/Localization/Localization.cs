@@ -296,8 +296,6 @@ public static class L
         ["search.searching"]     = ["Buscando «{0}»...", "Searching for \"{0}\"...", "Buscando «{0}»...", "Recherche de « {0} »...", "Ricerca di «{0}»..."],
         ["search.found.one"] = ["{0} paquete encontrado.", "{0} package found.", "{0} pacote encontrado.", "{0} paquet trouvé.", "{0} pacchetto trovato."],
         ["search.found.other"] = ["{0} paquetes encontrados.", "{0} packages found.", "{0} pacotes encontrados.", "{0} paquets trouvés.", "{0} pacchetti trovati."],
-        ["search.countLabel.one"] = ["{0} resultado", "{0} result", "{0} resultado", "{0} résultat", "{0} risultato"],
-        ["search.countLabel.other"] = ["{0} resultados", "{0} results", "{0} resultados", "{0} résultats", "{0} risultati"],
         ["search.noResults"]     = ["No se encontró ningún paquete para «{0}».", "No package found for \"{0}\".", "Nenhum pacote encontrado para «{0}».", "Aucun paquet trouvé pour « {0} ».", "Nessun pacchetto trovato per «{0}»."],
         ["search.cancelled"]     = ["Búsqueda cancelada.", "Search cancelled.", "Busca cancelada.", "Recherche annulée.", "Ricerca annullata."],
         ["search.error"]         = ["No se pudo completar la búsqueda.", "The search could not be completed.", "Não foi possível concluir a busca.", "La recherche n'a pas pu aboutir.", "Impossibile completare la ricerca."],

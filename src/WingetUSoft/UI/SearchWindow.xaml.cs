@@ -129,7 +129,9 @@ public sealed partial class SearchWindow : Window
         ToolTipService.SetToolTip(chkSelectAll, L.T("grid.selectAllAccessible"));
         UpdateSelectionUi();
         btnCancelar.Content = L.T("btn.cancel");
-        expLog.Header = L.T("log.header");
+        // La cabecera del registro es la barra de estado: el rótulo va a un lado y al nombre accesible.
+        txtLogHeader.Text = L.T("log.header");
+        AutomationProperties.SetName(expLog, L.T("log.header"));
         activityLog.SetAccessibleName(L.T("log.header"));
         colNombre.Text = L.T("list.colName");
         colId.Text = L.T("list.colId");
@@ -137,7 +139,6 @@ public sealed partial class SearchWindow : Window
         colFuente.Text = L.T("list.colSource");
         colEstado.Text = L.T("search.colState");
         txtEstado.Text = L.T("search.ready");
-        txtContador.Text = "";
     }
 
     // --- Búsqueda ---
@@ -171,7 +172,6 @@ public sealed partial class SearchWindow : Window
             || btnBuscar.FocusState != FocusState.Unfocused;
         SetBusy(true);
         _results.Clear();
-        txtContador.Text = "";
         txtEstado.Text = L.T("search.searching", query);
         _lastQuery = query;
         _listState = ListState.Loading;
@@ -199,7 +199,6 @@ public sealed partial class SearchWindow : Window
             txtEstado.Text = found.Count == 0
                 ? L.T("search.noResults", query)
                 : L.P("search.found", found.Count, found.Count);
-            txtContador.Text = found.Count == 0 ? "" : L.P("search.countLabel", found.Count, found.Count);
             _listState = ListState.Ready;
         }
         catch (OperationCanceledException)

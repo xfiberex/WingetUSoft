@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.Windows.Storage.Pickers;
 
 namespace WingetUSoft;
@@ -83,7 +84,6 @@ public sealed partial class HistoryWindow : Window
         colVersionOrigen.Text = L.T("history.colVersionFrom");
         colVersionDestino.Text = L.T("history.colVersionTo");
         colEstado.Text = L.T("history.colStatus");
-        btnCerrar.Content = L.T("btn.close");
     }
 
     private void ApplyFilter()
@@ -197,5 +197,10 @@ public sealed partial class HistoryWindow : Window
         txtSummary.Text = L.T("history.exportedTo", Path.GetFileName(file.Path));
     }
 
-    private void BtnCerrar_Click(object sender, RoutedEventArgs e) => Close();
+    /// <summary>Esc cierra: es una ventana de consulta, sin nada que guardar ni cancelar.</summary>
+    private void CloseAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        Close();
+    }
 }

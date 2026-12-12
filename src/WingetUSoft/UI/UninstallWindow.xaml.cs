@@ -118,7 +118,9 @@ public sealed partial class UninstallWindow : Window
         colId.Text = L.T("list.colId");
         colVersion.Text = L.T("list.colVersion");
         colFuente.Text = L.T("list.colSource");
-        expLog.Header = L.T("log.activity");
+        // La cabecera del registro es la barra de estado: el rótulo va a un lado y al nombre accesible.
+        txtLogHeader.Text = L.T("log.activity");
+        AutomationProperties.SetName(expLog, L.T("log.activity"));
         activityLog.SetAccessibleName(L.T("log.activity"));
         if (!progressRing.IsActive) txtEstado.Text = L.T("status.ready");
     }
