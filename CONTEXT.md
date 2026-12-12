@@ -11,10 +11,10 @@
 | | |
 |---|---|
 | **Repositorio** | https://github.com/xfiberex/WingetUSoft |
-| **Versión publicada** | **1.15.0** ([release](https://github.com/xfiberex/WingetUSoft/releases/tag/v1.15.0), sin firmar) |
+| **Versión publicada** | **1.16.0** ([release](https://github.com/xfiberex/WingetUSoft/releases/tag/v1.16.0), sin firmar) |
 | **En `main`, sin publicar** | nada — `main` y el último tag coinciden |
 | **Stack** | C# / .NET 10 · **WinUI 3** (Windows App SDK 1.8, unpackaged, `net10.0-windows10.0.22621.0`, min. 10.0.19041.0) · **xUnit** + **FlaUI** · Inno Setup 6 |
-| **Última actualización** | 2026-11-21 |
+| **Última actualización** | 2026-12-12 |
 
 ---
 
@@ -88,10 +88,10 @@ release.ps1                  Corte de versión en un paso (tests + instalador + 
 | | |
 |---|---|
 | **Build** | 0 advertencias / 0 errores (`dotnet build WingetUSoft.slnx`) |
-| **Tests unitarios** | **466/466** |
-| **UI tests (FlaUI)** | **65/65** — los corre `verify.ps1 -Full`, y `release.ps1` a través de él: un release no sale si la app real no pasa |
+| **Tests unitarios** | **532/532** |
+| **UI tests (FlaUI)** | **66/66** — los corre `verify.ps1 -Full`, y `release.ps1` a través de él: un release no sale si la app real no pasa |
 | **Tiers** | A, B, C, D, E y **F** completados. El plan de auditoría de [`History.md`](History.md) (Parte II, T0-T4): **70 de 70**; el Tier F: **27 de 27** |
-| **Publicado** | hasta la **v1.15.0**. `main` y el último tag coinciden |
+| **Publicado** | hasta la **v1.16.0**. `main` y el último tag coinciden |
 
 **Tiers, de un vistazo** (detalle en [`History.md`](History.md); el porqué, en el Registro de cambios):
 
@@ -258,9 +258,7 @@ Lo comparten el hook de pre-push y `release.ps1`.
 - **Plan de auditoría de [`History.md`](History.md) Parte II: 70 de 70, cerrado.** No queda nada
   pendiente del plan. Lo próximo que se aborde vendrá de uso real o de reportes, no de la auditoría.
   Recordar en cada corte: el release sube **dos assets** (`.exe` + `.sha256`); sin el `.sha256`, la app
-  no puede verificar un instalador sin firmar y **rechaza la actualización**. Recordar en cada corte:
-  el release sube **dos assets** (`.exe` + `.sha256`); sin el `.sha256`, la app no puede verificar un
-  instalador sin firmar y **rechaza la actualización**.
+  no puede verificar un instalador sin firmar y **rechaza la actualización**.
 - **Certificado de firma de código (OV/EV) — descartado por ahora.** Consecuencia asumida: SmartScreen
   dice "editor desconocido" en cada instalación, y la verificación se apoya en el SHA-256 (detecta
   manipulación en tránsito, no un compromiso de la cuenta de GitHub). El pipeline ya lo soporta si algún
@@ -290,6 +288,7 @@ Lo comparten el hook de pre-push y `release.ps1`.
 
 | Fecha | Versión | Qué |
 |---|---|---|
+| 2026-12-12 | **1.16.0** | **Segunda crítica de diseño, ya con capturas reales** — la tabla principal pasa de 6 a ~9 filas visibles (Ayuda en la barra de título, estado y registro en una franja), instalar varios programas a la vez desde Buscar, columna «Cambio» (mayor/menor/parche), ayuda en contexto para la jerga de winget y el acento fuera de donde se leía como error |
 | 2026-11-21 | **1.15.0** | **Desinstalar varios programas a la vez** — casillas, una sola limpieza y un único resumen de fallos; `--exact` para que un Id no alcance a otro programa y `--version` para poder quitar una de dos versiones instaladas |
 | 2026-11-20 | **1.14.0** | **Crítica de diseño** — botón de peligro en contorno (ya no se confunde con un acento rojo), Novedades con párrafos completos, acciones de cada fila a la vista con «⋯», Historial vacío con un solo mensaje; CI con el SDK fijado en `global.json` |
 | 2026-09-20 | **1.13.0** | **Apoyar el proyecto** — un enlace de donación voluntaria en *Ayuda → Acerca de*, y el README reducido a la mitad |
@@ -314,6 +313,51 @@ Lo comparten el hook de pre-push y `release.ps1`.
 | 2026-07-11 | **1.4.1** | Snap layouts (Tier B #7) + 3 bugs del flujo instalar/actualizar |
 | 2026-07-10 | **1.4.0** | **Tier B** — layout adaptable, accesibilidad y UI tests con FlaUI |
 | 2026-07-09 | **1.3.0** | **Tier A** completado — paridad con FormatDiskPro + pipeline de release |
+
+---
+
+### 2026-12-12 — Segunda crítica de diseño, esta vez mirando la app (release v1.16.0)
+
+Build 0/0, **532/532 unitarios**, **66/66 UI tests** con la pantalla al 125 %.
+
+La crítica del 2026-11-20 se hizo leyendo el XAML. Esta se hizo sobre **capturas reales** de las ocho vistas en
+los dos temas (`tools/capture-screenshots.ps1`), y lo que encontró no se veía en el código: a 1264×852 px al
+125 %, la tabla principal enseñaba **6 de 25 filas**. Nota de la crítica: 27 → 28 → **29/40**. El archivo de cada
+pasada está en `.impeccable/critique/`.
+
+- **Más filas a la vista.** *Ayuda* pasa a un botón «?» en la barra de título, fuera de la zona de arrastre
+  (`AppTitleBar`) y a la izquierda de los botones del sistema (`RightInset`, recalculado al cambiar de
+  escala). Los filtros son un solo hijo de la barra de órdenes: comparten línea con las acciones si caben y
+  bajan juntos si no. La barra de estado pasa a ser la **cabecera del Expander del registro**, en las cuatro
+  ventanas con lista: una franja en vez de dos.
+- **`WrapPanel` con holgura de 0,5 px.** Anidado, recibía en *Arrange* su ancho redondeado una fracción por
+  debajo de lo medido, saltaba de fila sin haberlo hecho en *Measure* y se pintaba encima de lo de abajo. Se
+  vio en las capturas al anidar los filtros; ningún test lo habría cazado.
+- **Instalar varios programas a la vez** desde Buscar, con el patrón de Desinstalar: casillas, marcas que
+  **sobreviven a una búsqueda nueva** y una confirmación que las nombra todas. El bucle del lote sale de
+  `UninstallBatch` a `Core/PackageBatch.cs` y lo comparten las dos operaciones. El acento pasa de «Buscar» a
+  «Instalar seleccionados» en cuanto hay marcas (`AccentButton`, compartido con la ventana principal).
+- **Columna «Cambio»** en la principal: mayor, menor o parche según el primer número que cambia
+  (`Core/VersionJump.cs`), ordenable con las mayores primero. Ante una versión desconocida, una cota («< x») o
+  un número que baja, «—»: una etiqueta equivocada es peor que ninguna. Solo dice qué número cambia; Chrome
+  sube el primero cada mes y siempre saldrá «Mayor».
+- **El acento fuera de donde se leía como error.** Con un acento de Windows rojo, el subrayado de foco del
+  buscador de Desinstalar parecía un campo en error junto al botón de peligro: foco neutro solo ahí
+  (`NeutralFocusTextBoxResources.xaml`). Acerca de y Novedades pierden el acento decorativo.
+- **Un mismo pie para todas las ventanas.** Historial era la única con botón «Cerrar»; ahora se cierra con la
+  X y con **Esc**, que antes no hacía nada. Buscar decía el recuento dos veces. Configuración tiene el pie en
+  su franja con borde superior: el contenido se cortaba contra los botones.
+- **Ayuda en contexto** (tooltips) para «Fuente», «Id», las versiones «< x» y la diferencia entre omitir una
+  versión y excluir el programa. `DescribeSortHeader` reescribía el tooltip de la cabecera al reordenar: la
+  ayuda va ahora dentro de él, debajo del nombre.
+- **Pulido:** iconos en todas las órdenes de Buscar, Desinstalar e Historial; «—» cuando un programa no tiene
+  origen; viñetas reales con sangría francesa en Novedades; columna Estado de 80 a 64 px.
+- **`capture-screenshots.ps1`** abre Ayuda con *Invoke* si el control no expone *ExpandCollapse* (desde que
+  es un botón con menú se saltaba tres capturas sin avisar) y marca dos resultados antes de capturar Buscar.
+
+**Sin probar de extremo a extremo:** una instalación real en lote desde Buscar (cubierta con un doble), que
+las marcas sobrevivan a un cambio de búsqueda en la app real, la ventana de Limpieza (el script no la captura)
+y los tooltips, que las capturas no enseñan.
 
 ---
 

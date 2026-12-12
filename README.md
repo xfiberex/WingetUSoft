@@ -32,6 +32,8 @@ equipo — sin tocar la línea de comandos.
   **versiones desconocidas** (`<`) en su desplegable, y recuerda la última que elegiste.
 - **Actualización selectiva**: marca con la casilla (o todos con `Ctrl+A`) y actualiza. La selección
   sobrevive a buscar, ordenar y filtrar, y el botón dice cuántos hay marcados.
+- Columna **Cambio**: cada actualización dice si es **mayor**, **menor** o un **parche**, y se puede ordenar
+  para ver primero las mayores, las que conviene revisar antes.
 - **Estado por fila durante el lote** — en cola, actualizándose, actualizado o fallido con el motivo al
   pasar el ratón —, progreso que avanza también *dentro* de cada paquete, y un **único resumen de fallos**
   al terminar en vez de un modal por cada uno.
@@ -39,8 +41,9 @@ equipo — sin tocar la línea de comandos.
   temporales en disco.
 
 **Instalar, desinstalar y mover tu lista**
-- **Buscar e instalar** desde el catálogo de winget, con progreso y registro en vivo; lo que ya tienes sale
-  marcado como instalado.
+- **Buscar e instalar** uno o varios programas del catálogo de winget, con progreso y registro en vivo. Las
+  marcas se conservan entre búsquedas (busca «7zip», márcalo, busca «vlc», márcalo e instala los dos), y lo
+  que ya tienes sale marcado como instalado.
 - **Desinstalar** uno o varios programas, con confirmación. Al terminar se abre la **limpieza de residuos**:
   propone las carpetas que el desinstalador dejó atrás, **nada viene marcado** y el borrado es recursivo,
   no pasa por la papelera y no se puede deshacer.
@@ -52,8 +55,9 @@ equipo — sin tocar la línea de comandos.
   que `1.10.0`) y un panel con la descripción del paquete y sus enlaces, en cualquier idioma de Windows.
 - Las cuatro listas dicen siempre en qué punto están —consultando, sin datos, todo al día, sin
   coincidencias, cancelada o fallida— y traen el botón que toca: *Consultar* o *Reintentar*.
-- La tabla manda: acciones, filtros y detalle van en una sola barra, y el registro de actividad está
-  plegado hasta que empieza una operación o algo falla.
+- La tabla manda: acciones, filtros y detalle van en una sola barra, y el estado y el registro de actividad
+  comparten una franja al pie, plegada hasta que empieza una operación o algo falla.
+- La jerga de winget se explica donde aparece: pasa el ratón por *Fuente*, *Id* o una versión con `<`.
 
 **Configuración**
 Todas las preferencias viven en la ventana **Configuración**; **Herramientas** solo tiene acciones.
@@ -90,7 +94,8 @@ Runtime); en un Windows al día no descarga nada.
 El instalador **no está firmado** (no hay certificado de código), así que SmartScreen dirá «editor
 desconocido». Puedes verificar la descarga con el `.sha256` que acompaña a cada release.
 
-La app busca versiones nuevas **al arrancar** y en *Ayuda → Buscar actualización*, y muestra el changelog
+La app busca versiones nuevas **al arrancar** y en *Ayuda* (el botón **?** de la barra de título) →
+*Buscar actualización*, y muestra el changelog
 antes de instalar nada.
 
 > **Cómo se verifica una actualización.** La descarga va por **HTTPS** desde GitHub Releases y, antes de

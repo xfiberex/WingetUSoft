@@ -201,7 +201,7 @@ try {
             "",
             "Descarga ``WingetUSoft-Setup-$Version.exe`` y ejecútalo.",
             "",
-            "La app comprueba actualizaciones automáticamente desde el menú *Ayuda → Buscar actualización de WingetUSoft…*.",
+            "La app comprueba actualizaciones al arrancar y desde *Ayuda* (el botón **?** de la barra de título) *→ Buscar actualización de WingetUSoft…*.",
             "",
             "El asset ``WingetUSoft-Setup-$Version.exe.sha256`` es el hash con el que la app verifica la descarga antes de ejecutarla."
         ) | Out-File -FilePath $tempNotes -Encoding utf8

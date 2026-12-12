@@ -9,11 +9,11 @@ para que puedas avisar por un canal privado antes de que sea público.
 
 | Versión | Soporte |
 |---|---|
-| Última publicada (1.15.x) | ✅ |
+| Última publicada (1.16.x) | ✅ |
 | Cualquier versión anterior | ❌ |
 
 Es un proyecto de autor único: no hay ramas de mantenimiento. Las correcciones salen en la siguiente
-versión y la vía de actualización es la propia app (*Ayuda → Buscar actualización de WingetUSoft…*) o
+versión y la vía de actualización es la propia app (*Ayuda* —el botón **?** de la barra de título— *→ Buscar actualización de WingetUSoft…*) o
 el instalador más reciente de [Releases](https://github.com/xfiberex/WingetUSoft/releases).
 
 ## Cómo reportar una vulnerabilidad
