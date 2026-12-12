@@ -25,7 +25,7 @@
         <!-- Todas las opciones siguen el mismo patrón (F-16): una SettingsCard por opción, con título y descripción a la
              izquierda y el control a la derecha, agrupadas bajo un título. Hasta F-16 convivían radios con subtítulo,
              ComboBox con Header, CheckBox e interruptores con un TextBlock suelto. -->
-        <ScrollViewer Grid.Row="2" Margin="20,4,20,16" Padding="0,0,12,0">
+        <ScrollViewer Grid.Row="2" Margin="20,4,20,0" Padding="0,0,12,16">
             <StackPanel Spacing="4">
 
                 <!-- Apariencia: tema e idioma. Vivían en el menú "Opciones" de la ventana principal
@@ -130,8 +130,15 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- Buttons -->
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="20,0,20,20">
+        <!-- Pie en su propia franja, con una línea encima (crítica de diseño, 2026-12-12): sin ella, el contenido que
+             queda por debajo se cortaba contra los botones y parecía un fallo de dibujo, no algo que desplazar. Es el
+             pie de los diálogos de Windows: fondo de capa y borde superior. -->
+        <Border Grid.Row="3"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="20,16">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button x:Name="btnGuardar"
                     Style="{StaticResource AccentButtonStyle}"
                     Content="Guardar"
@@ -142,5 +149,6 @@
                     Click="BtnCancelar_Click"
                     MinWidth="120" Height="36" />
         </StackPanel>
+        </Border>
     </Grid>
 </Window>

@@ -124,11 +124,11 @@ public sealed partial class SearchWindow : Window
         txtTitleBar.Text = L.T("search.windowTitle");
         txtBuscar.PlaceholderText = L.T("search.placeholder");
         txtBuscarLabel.Text = L.T("search.catalogLabel");
-        btnBuscar.Content = L.T("search.search");
+        CommandLabel.Set(btnBuscar, txtBuscarButtonLabel, L.T("search.search"));
         AutomationProperties.SetName(chkSelectAll, L.T("grid.selectAllAccessible"));
         ToolTipService.SetToolTip(chkSelectAll, L.T("grid.selectAllAccessible"));
         UpdateSelectionUi();
-        btnCancelar.Content = L.T("btn.cancel");
+        CommandLabel.Set(btnCancelar, txtCancelarLabel, L.T("btn.cancel"));
         // La cabecera del registro es la barra de estado: el rótulo va a un lado y al nombre accesible.
         txtLogHeader.Text = L.T("log.header");
         AutomationProperties.SetName(expLog, L.T("log.header"));
@@ -137,6 +137,9 @@ public sealed partial class SearchWindow : Window
         colId.Text = L.T("list.colId");
         colVersion.Text = L.T("list.colVersion");
         colFuente.Text = L.T("list.colSource");
+        // Jerga de winget explicada donde aparece (crítica de diseño, 2026-12-12).
+        ToolTipService.SetToolTip(colFuente, L.T("help.colSource"));
+        ToolTipService.SetToolTip(colId, L.T("help.colId"));
         colEstado.Text = L.T("search.colState");
         txtEstado.Text = L.T("search.ready");
     }
@@ -329,9 +332,12 @@ public sealed partial class SearchWindow : Window
 
     private void UpdateSelectionUi()
     {
-        btnInstalar.Content = _marked.Count > 1
+        CommandLabel.Set(btnInstalar, txtInstalarLabel, _marked.Count > 1
             ? L.T("search.installCount", _marked.Count)
-            : L.T("search.install");
+            : L.T("search.install"));
+        // Con algo marcado, lo siguiente es instalarlo: el acento pasa de «Buscar» a «Instalar».
+        AccentButton.Set(btnInstalar, _marked.Count > 0);
+        AccentButton.Set(btnBuscar, _marked.Count == 0);
         // Un paquete ya instalado no se "instala" otra vez: para eso está la ventana principal (actualizar).
         btnInstalar.IsEnabled = _cts is null
             && (_marked.Count > 0 || lvResults.SelectedItem is SearchResultViewModel { IsSelectable: true });

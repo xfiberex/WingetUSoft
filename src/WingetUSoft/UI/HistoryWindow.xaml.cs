@@ -77,7 +77,7 @@ public sealed partial class HistoryWindow : Window
             HistoryStatusFilter.Failed => L.T("history.statusFailed"),
             _ => L.T("filter.all"),
         };
-        btnExportarCsv.Content = L.T("btn.exportCsv");
+        CommandLabel.Set(btnExportarCsv, txtExportarCsvLabel, L.T("btn.exportCsv"));
         colFecha.Text = L.T("history.colDate");
         colNombre.Text = L.T("list.colName");
         colId.Text = L.T("list.colId");

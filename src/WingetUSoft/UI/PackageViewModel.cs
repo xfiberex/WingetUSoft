@@ -24,6 +24,19 @@ public sealed class PackageViewModel : INotifyPropertyChanged
 
     /// <summary>Lo que ve el usuario. Version y Available siguen crudas: con ellas se ordena y se compara.</summary>
     public string VersionText => L.VersionText(Version);
+    public string? VersionTip => L.VersionTip(Version);
+
+    /// <summary>Mayor, menor o parche (crítica de diseño, 2026-12-12): qué número cambia en esta actualización.</summary>
+    public VersionJump Jump => VersionJumps.Classify(Version, Available);
+
+    /// <summary>La palabra de la columna «Cambio»; un guion cuando no se puede saber.</summary>
+    public string JumpText => L.JumpText(Jump);
+
+    /// <summary>Qué significa el tipo de cambio; nada cuando no se puede saber.</summary>
+    public string? JumpTip => Jump == VersionJump.Unknown ? null : L.T("help.colJump");
+
+    /// <summary>Las mayores destacan, salvo en una fila atenuada (excluida u omitida), que no se va a actualizar.</summary>
+    public bool IsJumpEmphasized => Jump == VersionJump.Major && !IsDimmed;
     public string AvailableText => L.VersionText(Available);
     public string Source => Package.Source;
 
@@ -130,8 +143,13 @@ public sealed class PackageViewModel : INotifyPropertyChanged
     /// motivo si falló: recorrer la lista con el lector de pantalla cuenta cómo va (F-19).
     /// </summary>
     public string RowLabel => Operation.State == RowOperationState.None
+        ? BaseRowLabel
+        : BaseRowLabel + ", " + StatusLabel;
+
+    /// <summary>Nombre, versiones y, si se sabe, el tipo de cambio: el lector de pantalla no ve la columna «Cambio».</summary>
+    private string BaseRowLabel => Jump == VersionJump.Unknown
         ? L.T("grid.rowAccessible", Name, VersionText, AvailableText)
-        : L.T("grid.rowAccessible", Name, VersionText, AvailableText) + ", " + StatusLabel;
+        : L.T("grid.rowAccessible", Name, VersionText, AvailableText) + ", " + L.T("grid.jumpAccessible", L.JumpText(Jump));
 
     public PackageViewModel(WingetPackage package) => Package = package;
 

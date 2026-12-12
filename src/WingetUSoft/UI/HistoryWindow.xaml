@@ -61,8 +61,13 @@
                         </MenuFlyout>
                     </DropDownButton.Flyout>
                 </DropDownButton>
-                <Button x:Name="btnExportarCsv" Content="Exportar CSV..." Height="32"
-                        Click="BtnExportarCsv_Click" />
+                <Button x:Name="btnExportarCsv" Height="32"
+                        Click="BtnExportarCsv_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xEDE1;" FontSize="14" />
+                        <TextBlock x:Name="txtExportarCsvLabel" Text="Exportar CSV..." />
+                    </StackPanel>
+                </Button>
             </StackPanel>
                 <TextBlock x:Name="txtSummary"
                            Text="Consulta el resultado de las ultimas actualizaciones ejecutadas desde la aplicacion."

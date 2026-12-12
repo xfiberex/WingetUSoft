@@ -46,7 +46,14 @@ public sealed class InstalledPackageViewModel(WingetPackage package, bool isMark
     public string Id => Package.Id;
     public string Version => Package.Version;
     public string VersionText => L.VersionText(Version);
+    public string? VersionTip => L.VersionTip(Version);
     public string Source => Package.Source;
+
+    /// <summary>
+    /// Lo que enseña la columna: un guion cuando no hay origen (crítica de diseño, 2026-12-12). Casi todo lo
+    /// instalado viene de «Agregar o quitar programas» y no lo tiene, y la celda en blanco parecía un fallo de carga.
+    /// </summary>
+    public string SourceText => string.IsNullOrWhiteSpace(Source) ? "—" : Source;
 
     /// <summary>
     /// Casi todo lo instalado no viene de winget sino de «Agregar o quitar programas», y no tiene origen:
@@ -107,17 +114,20 @@ public sealed partial class UninstallWindow : Window
     {
         Title = L.T("uninstall.windowTitle");
         txtTitleBar.Text = L.T("uninstall.titleBar");
-        btnRefresh.Content = L.T("btn.refreshList");
+        CommandLabel.Set(btnRefresh, txtRefreshLabel, L.T("btn.refreshList"));
         UpdateUninstallLabel();
         AutomationProperties.SetName(chkSelectAll, L.T("grid.selectAllAccessible"));
         ToolTipService.SetToolTip(chkSelectAll, L.T("grid.selectAllAccessible"));
-        btnCancelar.Content = L.T("btn.cancel");
+        CommandLabel.Set(btnCancelar, txtCancelarLabel, L.T("btn.cancel"));
         txtBuscarLabel.Text = L.T("search.label");
         txtBuscar.PlaceholderText = L.T("search.placeholder");
         colNombre.Text = L.T("list.colName");
         colId.Text = L.T("list.colId");
         colVersion.Text = L.T("list.colVersion");
         colFuente.Text = L.T("list.colSource");
+        // Jerga de winget explicada donde aparece (crítica de diseño, 2026-12-12).
+        ToolTipService.SetToolTip(colFuente, L.T("help.colSource"));
+        ToolTipService.SetToolTip(colId, L.T("help.colId"));
         // La cabecera del registro es la barra de estado: el rótulo va a un lado y al nombre accesible.
         txtLogHeader.Text = L.T("log.activity");
         AutomationProperties.SetName(expLog, L.T("log.activity"));

@@ -74,6 +74,7 @@ public sealed partial class MainWindow
         colVersion.Text = L.T("list.colVersion");
         colDisponible.Text = L.T("list.colAvailable");
         colFuente.Text = L.T("list.colSource");
+        colCambio.Text = L.T("list.colJump");
         colEstado.Text = L.T("list.colStatus");
         UpdateSortIndicators();   // relee el nombre accesible de cada cabecera en el idioma nuevo
         // La cabecera del registro es la franja de estado: el rótulo va a un lado y al nombre accesible.

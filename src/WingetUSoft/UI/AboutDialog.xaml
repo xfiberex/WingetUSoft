@@ -12,9 +12,9 @@
     <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto"
                   HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
         <StackPanel MaxWidth="400" Spacing="8">
-            <!-- Sin color de acento (crítica de diseño, 2026-12-12): era decoración, y con un acento rojo el nombre
-                 de la app se leía como un aviso. -->
-            <TextBlock Text="WingetUSoft" FontWeight="SemiBold" FontSize="18" />
+            <!-- Sin el nombre de la app en grande (crítica de diseño, 2026-12-12): repetía «WingetUSoft» justo debajo
+                 del título «Acerca de WingetUSoft», y en rojo de acento se leía como un aviso. La versión abre el
+                 contenido. -->
             <TextBlock x:Name="VersionText" Opacity="0.7" FontSize="12" />
             <TextBlock x:Name="DescText" TextWrapping="Wrap" FontSize="13" />
             <TextBlock x:Name="CopyrightText" TextWrapping="Wrap" FontSize="12" Opacity="0.85" />

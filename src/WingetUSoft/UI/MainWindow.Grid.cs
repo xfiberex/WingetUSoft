@@ -48,17 +48,23 @@ public sealed partial class MainWindow
         sortVersion.Text   = SortIndicator(3);
         sortAvailable.Text = SortIndicator(4);
         sortSource.Text    = SortIndicator(5);
+        sortJump.Text      = SortIndicator(6);
 
         // El triángulo ▲/▼ es la única pista del orden actual, y no la ve quien usa un lector de
         // pantalla: el estado va también en el nombre accesible del botón, que se relee al cambiarlo.
         DescribeSortHeader(btnColNombre, colNombre.Text, 1);
-        DescribeSortHeader(btnColId, colId.Text, 2);
+        DescribeSortHeader(btnColId, colId.Text, 2, L.T("help.colId"));
         DescribeSortHeader(btnColVersion, colVersion.Text, 3);
         DescribeSortHeader(btnColDisponible, colDisponible.Text, 4);
-        DescribeSortHeader(btnColFuente, colFuente.Text, 5);
+        DescribeSortHeader(btnColFuente, colFuente.Text, 5, L.T("help.colSource"));
+        DescribeSortHeader(btnColCambio, colCambio.Text, 6, L.T("help.colJump"));
     }
 
-    private void DescribeSortHeader(Button header, string columnName, int col)
+    /// <param name="help">
+    /// Qué significa la columna, para la jerga de winget (crítica de diseño, 2026-12-12). Va en el tooltip, debajo del
+    /// nombre: aquí y no aparte, porque esta función reescribe el tooltip cada vez que cambia el orden.
+    /// </param>
+    private void DescribeSortHeader(Button header, string columnName, int col, string? help = null)
     {
         string state = _sortColumn != col
             ? L.T("list.sortNone")
@@ -68,7 +74,7 @@ public sealed partial class MainWindow
             header, L.T("list.sortHeaderAccessible", columnName, state));
         // La cabecera se recorta con puntos suspensivos cuando la columna es estrecha: el tooltip es
         // lo único que devuelve el nombre completo con el ratón.
-        ToolTipService.SetToolTip(header, columnName);
+        ToolTipService.SetToolTip(header, help is null ? columnName : columnName + "\n" + help);
     }
 
     private string SortIndicator(int col)
@@ -230,6 +236,10 @@ public sealed partial class MainWindow
             ? L.T("ctx.unskipVersion")
             : L.T("ctx.skipVersion");
         ctxExcluir.Text = row.IsExcluded ? L.T("ctx.include") : L.T("ctx.exclude");
+        // La diferencia entre omitir y excluir no se adivina por el nombre: cada ítem dice qué hace (crítica de
+        // diseño, 2026-12-12). Deshacer no necesita explicación.
+        ToolTipService.SetToolTip(ctxOmitirVersion, row.IsVersionSkipped ? null : L.T("help.skipVersion"));
+        ToolTipService.SetToolTip(ctxExcluir, row.IsExcluded ? null : L.T("help.exclude"));
 
         // Un paquete excluido ya no se actualiza nunca: omitir una versión suya no significaría nada.
         ctxOmitirVersion.IsEnabled = !row.IsExcluded;

@@ -27,6 +27,15 @@
                                          TrueValue="{StaticResource DimmedPackageCellTextStyle}"
                                          FalseValue="{StaticResource PackageCellTextStyle}" />
 
+            <!-- Celda «Cambio»: una actualización mayor va en seminegrita, las demás en gris secundario. La palabra
+                 dice el tipo; el peso solo ayuda a encontrar las mayores de un vistazo (no es color). -->
+            <Style x:Key="MajorJumpCellTextStyle" TargetType="TextBlock" BasedOn="{StaticResource PackageCellTextStyle}">
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+            <local:BoolToObjectConverter x:Key="JumpCellStyleConverter"
+                                         TrueValue="{StaticResource MajorJumpCellTextStyle}"
+                                         FalseValue="{StaticResource DimmedPackageCellTextStyle}" />
+
         </Grid.Resources>
         <!-- Página (2*) y registro: la fila del registro es Auto plegado y * desplegado (LogExpander), así que
              desplegado se reparte el alto 2:1 con la página, como cuando vivía bajo la tabla. -->
@@ -393,10 +402,11 @@
                                       HorizontalScrollMode="Auto"
                                       VerticalScrollBarVisibility="Disabled"
                                       VerticalScrollMode="Disabled">
-                            <!-- El Grid toma el ancho del viewport del ScrollViewer (piso MinWidth=780)
+                            <!-- El Grid toma el ancho del viewport del ScrollViewer (piso MinWidth=820)
                                  para que la columna "Nombre" (*) rellene cuando la ventana es ancha, y
-                                 solo aparezca scroll horizontal por debajo de 780px. -->
-                            <Grid MinWidth="780"
+                                 solo aparezca scroll horizontal por debajo de 820px. Eran 780 hasta la columna
+                                 «Cambio»; con la ventana en su mínimo (900 DIP) la tabla aún cabe sin scroll. -->
+                            <Grid MinWidth="820"
                                   Width="{Binding ViewportWidth, ElementName=DataGridScroller}">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -409,11 +419,17 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="54" />
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="190" />
+                                        <!-- Id: 170 (eran 190) para hacer sitio a «Cambio»; recortado, el tooltip
+                                             enseña el valor entero. -->
+                                        <ColumnDefinition Width="170" />
                                         <ColumnDefinition Width="100" />
                                         <ColumnDefinition Width="100" />
+                                        <!-- Cambio: mayor, menor o parche (crítica de diseño, 2026-12-12). -->
+                                        <ColumnDefinition Width="72" />
                                         <ColumnDefinition Width="75" />
-                                        <ColumnDefinition Width="80" />
+                                        <!-- Estado: un glifo de 16 px o el anillo de progreso; el ancho lo pide el rótulo de la
+                                             cabecera, no el contenido (crítica de diseño, 2026-12-12). -->
+                                        <ColumnDefinition Width="64" />
                                         <ColumnDefinition Width="40" />
                                     </Grid.ColumnDefinitions>
                                     <!-- Marcar/desmarcar todas las filas visibles. Es tri-estado solo para
@@ -468,7 +484,16 @@
                                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                         </StackPanel>
                                     </Button>
-                                    <Button x:Name="btnColFuente" Grid.Column="5" Tag="5"
+                                    <Button x:Name="btnColCambio" Grid.Column="5" Tag="6"
+                                            Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortHeader_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock x:Name="colCambio" Text="Cambio" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="sortJump" Text="" FontSize="9" VerticalAlignment="Center"
+                                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="btnColFuente" Grid.Column="6" Tag="5"
                                             Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortHeader_Click">
                                         <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                             <TextBlock x:Name="colFuente" Text="Fuente" FontWeight="SemiBold" VerticalAlignment="Center"
@@ -481,7 +506,7 @@
                                          el tooltip (F-20), y quien no pasaba el ratón por encima no sabía qué marcaba
                                          la columna. Además ya no es solo «excluido u omitido»: desde F-19 también
                                          enseña el estado de cada paquete durante el lote. -->
-                                    <TextBlock x:Name="colEstado" Grid.Column="6" Text="Estado" FontWeight="SemiBold"
+                                    <TextBlock x:Name="colEstado" Grid.Column="7" Text="Estado" FontWeight="SemiBold"
                                                VerticalAlignment="Center" Margin="8,0,0,0"
                                                TextTrimming="CharacterEllipsis" />
                                 </Grid>
@@ -504,11 +529,12 @@
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="54" />
                                                     <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="190" />
+                                                    <ColumnDefinition Width="170" />
                                                     <ColumnDefinition Width="100" />
                                                     <ColumnDefinition Width="100" />
+                                                    <ColumnDefinition Width="72" />
                                                     <ColumnDefinition Width="75" />
-                                                    <ColumnDefinition Width="80" />
+                                                    <ColumnDefinition Width="64" />
                                                     <ColumnDefinition Width="40" />
                                                 </Grid.ColumnDefinitions>
                                                 <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}"
@@ -523,17 +549,21 @@
                                                            ToolTipService.ToolTip="{Binding Id}"
                                                            Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
                                                 <TextBlock Grid.Column="3" Text="{Binding VersionText}"
+                                                           ToolTipService.ToolTip="{Binding VersionTip}"
                                                            Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
                                                 <TextBlock Grid.Column="4" Text="{Binding AvailableText}"
                                                            Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
-                                                <TextBlock Grid.Column="5" Text="{Binding Source}"
+                                                <TextBlock Grid.Column="5" Text="{Binding JumpText}"
+                                                           ToolTipService.ToolTip="{Binding JumpTip}"
+                                                           Style="{Binding IsJumpEmphasized, Converter={StaticResource JumpCellStyleConverter}}" />
+                                                <TextBlock Grid.Column="6" Text="{Binding Source}"
                                                            Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
                                                 <!-- Ni excluido ni omitido son errores: son decisiones del usuario.
                                                      En rojo (como iba hasta v1.5.0) competían con los fallos reales
                                                      del registro. Gris secundario, coherente con la fila atenuada.
                                                      El glifo distingue los dos estados: bloqueo (excluido, todo el
                                                      paquete, permanente) frente a pausa (versión omitida, temporal). -->
-                                                <FontIcon Grid.Column="6"
+                                                <FontIcon Grid.Column="7"
                                                           Glyph="{Binding StatusGlyph}"
                                                           FontSize="14"
                                                           VerticalAlignment="Center"
@@ -544,7 +574,7 @@
                                                           Visibility="{Binding ShowStatusGlyph, Converter={StaticResource BoolToVisibilityConverter}}" />
                                                 <!-- El paquete que se está actualizando lleva un anillo; en cola, correcto
                                                      y fallido llevan su glifo, con el motivo del fallo en el tooltip (F-19). -->
-                                                <ProgressRing Grid.Column="6"
+                                                <ProgressRing Grid.Column="7"
                                                               IsActive="{Binding IsOperationRunning}"
                                                               Width="16" Height="16"
                                                               HorizontalAlignment="Left"
@@ -556,7 +586,7 @@
                                                 <!-- Acciones de la fila a la vista (crítica de diseño, 2026-11-20): omitir esta versión,
                                                      excluir, copiar… solo se alcanzaban con clic derecho o Mayús+F10, y quien no
                                                      conocía el menú contextual no las encontraba. Abre el mismo menú. -->
-                                                <Button Grid.Column="7"
+                                                <Button Grid.Column="8"
                                                         Style="{StaticResource RowMoreButtonStyle}"
                                                         Click="RowMore_Click"
                                                         IsEnabled="{Binding CanShowRowMenu}"

@@ -538,6 +538,8 @@ public sealed partial class MainWindow : Window
             3 => Order(v => v.Version, VersionOrder.Comparer!),
             4 => Order(v => v.Available, VersionOrder.Comparer!),
             5 => Order(v => v.Source, StringComparer.OrdinalIgnoreCase),
+            // Cambio: ascendente pone las mayores primero (el orden del enum) y lo desconocido al final.
+            6 => _sortDescending ? items.OrderByDescending(v => v.Jump) : items.OrderBy(v => v.Jump),
             _ => items
         };
 
@@ -632,17 +634,8 @@ public sealed partial class MainWindow : Window
     private void UpdateAccentButton(int checkedCount)
     {
         bool hasResults = _packages.Count > 0;
-        SetAccent(btnActualizarSeleccionados, hasResults && checkedCount > 0);
-        SetAccent(btnActualizarTodo, hasResults && checkedCount == 0);
-    }
-
-    private static void SetAccent(Button button, bool accent)
-    {
-        // El estilo se cambia entero, y no solo el color: los estados de puntero y pulsado de la plantilla
-        // leen sus propios recursos, que un Setter suelto no alcanza (la lección de F-05).
-        var key = accent ? "AccentButtonStyle" : "DefaultButtonStyle";
-        var style = (Style)Application.Current.Resources[key];
-        if (!ReferenceEquals(button.Style, style)) button.Style = style;
+        AccentButton.Set(btnActualizarSeleccionados, hasResults && checkedCount > 0);
+        AccentButton.Set(btnActualizarTodo, hasResults && checkedCount == 0);
     }
 
     /// <summary>El botón principal repite la variante elegida la última vez (la que rotula).</summary>

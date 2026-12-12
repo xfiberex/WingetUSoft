@@ -15,7 +15,8 @@
         <TextBlock x:Name="VersionText" FontWeight="SemiBold" />
         <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
-            <TextBlock x:Name="NotesText" TextWrapping="Wrap" FontSize="13" />
+            <!-- Las notas se pintan en código (ShowBlocks): encabezados, párrafos y viñetas con sangría francesa. -->
+            <StackPanel x:Name="NotesPanel" Spacing="4" Padding="0,0,12,0" />
         </ScrollViewer>
     </StackPanel>
 </ContentDialog>

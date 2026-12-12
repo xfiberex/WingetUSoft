@@ -51,8 +51,28 @@ public sealed class QuickActionsTests
             e => ((string?)e.Attribute("Style"))?.Contains("AccentButtonStyle", StringComparison.Ordinal) == true);
 
         string code = File.ReadAllText(Path.Combine(UiDirectory(), "MainWindow.xaml.cs"));
-        Assert.Contains("AccentButtonStyle", code, StringComparison.Ordinal);
-        Assert.Contains("DefaultButtonStyle", code, StringComparison.Ordinal);
+        Assert.Contains("AccentButton.Set(btnActualizarSeleccionados,", code, StringComparison.Ordinal);
+        Assert.Contains("AccentButton.Set(btnActualizarTodo,", code, StringComparison.Ordinal);
+
+        string helper = File.ReadAllText(Path.Combine(UiDirectory(), "AccentButton.cs"));
+        Assert.Contains("AccentButtonStyle", helper, StringComparison.Ordinal);
+        Assert.Contains("DefaultButtonStyle", helper, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// En Buscar el acento también lo decide el código (crítica de diseño, 2026-12-12): en «Buscar» hasta que hay algo
+    /// marcado, y entonces en «Instalar seleccionados».
+    /// </summary>
+    [Fact]
+    public void SearchWindow_MovesTheAccentToInstall_WhenSomethingIsMarked()
+    {
+        var search = XDocument.Load(Path.Combine(UiDirectory(), "SearchWindow.xaml"));
+        Assert.DoesNotContain(search.Descendants(),
+            e => ((string?)e.Attribute("Style"))?.Contains("AccentButtonStyle", StringComparison.Ordinal) == true);
+
+        string code = File.ReadAllText(Path.Combine(UiDirectory(), "SearchWindow.xaml.cs"));
+        Assert.Contains("AccentButton.Set(btnInstalar, _marked.Count > 0)", code, StringComparison.Ordinal);
+        Assert.Contains("AccentButton.Set(btnBuscar, _marked.Count == 0)", code, StringComparison.Ordinal);
     }
 
     private static XDocument MainWindowXaml() => XDocument.Load(Path.Combine(UiDirectory(), "MainWindow.xaml"));

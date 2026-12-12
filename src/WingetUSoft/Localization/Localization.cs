@@ -142,6 +142,25 @@ public static class L
     public static string T(string key, params object[] args) => string.Format(T(key), args);
 
     /// <summary>Versión tal como se enseña: winget emite «Unknown» en inglés cuando no la conoce (F-20).</summary>
+    /// <summary>
+    /// Explica una versión que winget da como «&lt; 14.1.0» (crítica de diseño, 2026-12-12): sin explicación, el «&lt;»
+    /// parece un error de formato. <c>null</c> para cualquier otra versión, y entonces la celda no lleva tooltip.
+    /// </summary>
+    public static string? VersionTip(string? raw)
+    {
+        string trimmed = raw?.Trim() ?? "";
+        return trimmed.StartsWith('<') ? T("help.versionBelow", trimmed.TrimStart('<').Trim()) : null;
+    }
+
+    /// <summary>La palabra de la columna «Cambio»; un guion cuando no se puede saber.</summary>
+    public static string JumpText(VersionJump jump) => jump switch
+    {
+        VersionJump.Major => T("jump.major"),
+        VersionJump.Minor => T("jump.minor"),
+        VersionJump.Patch => T("jump.patch"),
+        _ => "—",
+    };
+
     public static string VersionText(string? raw) =>
         string.IsNullOrWhiteSpace(raw) || raw.Trim().Equals("Unknown", StringComparison.OrdinalIgnoreCase)
             ? T("version.unknown")
@@ -352,6 +371,17 @@ public static class L
         // Cabecera de la columna de estado: ya no se abrevia, porque ahora es un icono y esto es su tooltip (F-20).
         ["list.colStatus"]    = ["Estado", "Status", "Estado", "État", "Stato"],
         // winget escribe «Unknown» en su salida, en inglés, sea cual sea el idioma del sistema.
+        ["help.colSource"] = ["De dónde sale el paquete: winget es el catálogo de la comunidad de Windows y msstore, la Microsoft Store.", "Where the package comes from: winget is the Windows community catalog and msstore is the Microsoft Store.", "De onde vem o pacote: winget é o catálogo da comunidade do Windows e msstore, a Microsoft Store.", "D'où vient le paquet : winget est le catalogue communautaire de Windows et msstore, le Microsoft Store.", "Da dove proviene il pacchetto: winget è il catalogo della community di Windows e msstore il Microsoft Store."],
+        ["help.colId"] = ["Nombre único del paquete en winget. Es el que se usa para actualizarlo, así no se confunde con otro de nombre parecido.", "The package's unique name in winget. It is what is used to update it, so it is never mixed up with a similarly named one.", "Nome único do pacote no winget. É o que se usa para atualizá-lo, assim não se confunde com outro de nome parecido.", "Nom unique du paquet dans winget. C'est lui qui sert à le mettre à jour : il ne se confond pas avec un autre au nom proche.", "Nome univoco del pacchetto in winget. È quello usato per aggiornarlo, così non si confonde con uno dal nome simile."],
+        ["help.versionBelow"] = ["winget no sabe qué versión exacta está instalada, solo que es anterior a {0}.", "winget does not know the exact installed version, only that it is older than {0}.", "O winget não sabe a versão exata instalada, apenas que é anterior a {0}.", "winget ne connaît pas la version exacte installée, seulement qu'elle est antérieure à {0}.", "winget non conosce la versione esatta installata, solo che è precedente a {0}."],
+        ["help.skipVersion"] = ["No te la vuelve a ofrecer. Cuando salga una versión más nueva, el programa vuelve a la lista.", "It will not be offered again. When a newer version comes out, the program is back on the list.", "Não será oferecida novamente. Quando sair uma versão mais nova, o programa volta à lista.", "Elle ne vous sera plus proposée. Quand une version plus récente sortira, le programme reviendra dans la liste.", "Non verrà più proposta. Quando uscirà una versione più recente, il programma tornerà nell'elenco."],
+        ["help.exclude"] = ["No se actualiza nunca, salga la versión que salga, hasta que lo vuelvas a incluir.", "It is never updated, whatever version comes out, until you include it again.", "Nunca é atualizado, saia a versão que sair, até você incluí-lo de novo.", "Il n'est jamais mis à jour, quelle que soit la version, jusqu'à ce que vous l'incluiez de nouveau.", "Non viene mai aggiornato, qualunque versione esca, finché non lo includi di nuovo."],
+        ["list.colJump"] = ["Cambio", "Change", "Mudança", "Changement", "Modifica"],
+        ["jump.major"] = ["Mayor", "Major", "Maior", "Majeure", "Maggiore"],
+        ["jump.minor"] = ["Menor", "Minor", "Menor", "Mineure", "Minore"],
+        ["jump.patch"] = ["Parche", "Patch", "Correção", "Correctif", "Patch"],
+        ["grid.jumpAccessible"] = ["cambio {0}", "{0} change", "mudança {0}", "changement {0}", "modifica {0}"],
+        ["help.colJump"] = ["Qué número cambia: mayor (el primero, puede traer cambios grandes), menor (el segundo) o parche (correcciones).", "Which number changes: major (the first, may bring big changes), minor (the second) or patch (fixes).", "Qual número muda: maior (o primeiro, pode trazer grandes mudanças), menor (o segundo) ou correção (ajustes).", "Quel numéro change : majeure (le premier, peut apporter de gros changements), mineure (le deuxième) ou correctif (corrections).", "Quale numero cambia: maggiore (il primo, può portare grandi cambiamenti), minore (il secondo) o patch (correzioni)."],
         ["version.unknown"]   = ["Desconocida", "Unknown", "Desconhecida", "Inconnue", "Sconosciuta"],
         // Nombre accesible de las cabeceras ordenables (Tier C #6). Un lector de pantalla anuncia el
         // botón con {0} = columna y {1} = uno de los tres estados de orden de abajo.

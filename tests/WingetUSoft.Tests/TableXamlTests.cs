@@ -15,6 +15,7 @@ public sealed class TableXamlTests
 {
     private static readonly XNamespace Presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+    private static readonly XNamespace Local = "using:WingetUSoft";
 
     /// <summary>
     /// F-07: el <c>ListViewItem</c> trae <c>Padding="16,0,12,0"</c> por defecto y las cabeceras no lo replican.
@@ -71,9 +72,18 @@ public sealed class TableXamlTests
 
         Assert.Null(row.Attribute("Opacity"));
 
+        // Seis celdas: las cinco de datos se atenúan con la fila; «Cambio» (crítica de diseño, 2026-12-12) va siempre
+        // en gris secundario salvo una mayor en una fila sin atenuar (JumpCellStyleConverter).
         var cells = row.Elements(Presentation + "TextBlock").ToList();
-        Assert.Equal(5, cells.Count);
-        Assert.All(cells, cell => Assert.Contains("PackageCellStyleConverter", (string?)cell.Attribute("Style") ?? ""));
+        Assert.Equal(6, cells.Count);
+        var jump = cells.Single(c => (string?)c.Attribute("Text") == "{Binding JumpText}");
+        Assert.Contains("JumpCellStyleConverter", (string?)jump.Attribute("Style") ?? "");
+        Assert.All(cells.Where(c => c != jump),
+            cell => Assert.Contains("PackageCellStyleConverter", (string?)cell.Attribute("Style") ?? ""));
+
+        var jumpConverter = doc.Descendants(Local + "BoolToObjectConverter")
+            .Single(c => (string?)c.Attribute(Xaml + "Key") == "JumpCellStyleConverter");
+        Assert.Equal("{StaticResource DimmedPackageCellTextStyle}", (string?)jumpConverter.Attribute("FalseValue"));
 
         var dimmedStyle = doc.Descendants(Presentation + "Style")
             .Single(s => (string?)s.Attribute(Xaml + "Key") == "DimmedPackageCellTextStyle");
