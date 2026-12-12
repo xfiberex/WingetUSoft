@@ -41,6 +41,7 @@ public static class UninstallBatch
 
     /// <summary>
     /// Desinstala los programas en orden. Un fallo no corta el lote; cancelar sí, y lo pendiente no se intenta.
+    /// El recorrido es el de <see cref="PackageBatch"/>, compartido con la instalación en lote de Buscar.
     /// </summary>
     /// <param name="packages">Programas a desinstalar.</param>
     /// <param name="uninstall">Desinstala un programa.</param>
@@ -56,49 +57,21 @@ public static class UninstallBatch
         Action<UninstallFailure>? onFailed = null,
         CancellationToken cancellationToken = default)
     {
-        var succeeded = new List<WingetPackage>();
-        var failed = new List<UninstallFailure>();
+        var result = await PackageBatch.RunAsync(
+            packages,
+            uninstall,
+            onStarting,
+            onSucceeded,
+            onFailed is null ? null : f => onFailed(ToUninstallFailure(f)),
+            cancellationToken);
 
-        for (int i = 0; i < packages.Count; i++)
-        {
-            if (cancellationToken.IsCancellationRequested)
-                return new UninstallBatchResult(succeeded, failed, packages.Count - i, Cancelled: true);
-
-            var package = packages[i];
-            onStarting?.Invoke(package, i + 1);
-
-            UninstallFailure? failure = null;
-            try
-            {
-                // SIN ConfigureAwait(false), a propósito: los avisos tocan controles y tienen que volver al hilo de
-                // la interfaz. Es el mismo error que rompió los lotes de actualización de la 1.8.8 a la 1.10.0 (F-19).
-                var result = await uninstall(package, cancellationToken);
-                if (result.Success)
-                {
-                    succeeded.Add(package);
-                    onSucceeded?.Invoke(package);
-                }
-                else
-                {
-                    failure = new UninstallFailure(package, result.GetFailureReason());
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                return new UninstallBatchResult(succeeded, failed, packages.Count - i, Cancelled: true);
-            }
-            catch (Exception ex)
-            {
-                failure = new UninstallFailure(package, ex.Message);
-            }
-
-            if (failure is not null)
-            {
-                failed.Add(failure);
-                onFailed?.Invoke(failure);
-            }
-        }
-
-        return new UninstallBatchResult(succeeded, failed, 0, Cancelled: false);
+        return new UninstallBatchResult(
+            result.Succeeded,
+            result.Failed.Select(ToUninstallFailure).ToList(),
+            result.NotCompleted,
+            result.Cancelled);
     }
+
+    private static UninstallFailure ToUninstallFailure(PackageBatchFailure<WingetPackage> failure) =>
+        new(failure.Item, failure.Reason);
 }

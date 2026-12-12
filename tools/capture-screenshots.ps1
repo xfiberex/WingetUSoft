@@ -360,6 +360,22 @@ function Capture-Theme([string]$exePath, [string]$themeName) {
                 }
                 Start-Sleep -Seconds 2
 
+                # Dos resultados marcados: así la captura enseña la instalación en lote («Instalar
+                # seleccionados (2)»), no solo una lista. Solo casillas habilitadas: lo ya instalado no se marca.
+                $checkCond = New-Object System.Windows.Automation.AndCondition(
+                    (New-Object System.Windows.Automation.PropertyCondition(
+                        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+                        [System.Windows.Automation.ControlType]::CheckBox)),
+                    (New-Object System.Windows.Automation.PropertyCondition(
+                        [System.Windows.Automation.AutomationElement]::IsEnabledProperty, $true)))
+                $marked = 0
+                foreach ($check in $list.FindAll([System.Windows.Automation.TreeScope]::Descendants, $checkCond)) {
+                    if ($marked -ge 2) { break }
+                    $check.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+                    $marked++
+                }
+                Start-Sleep -Milliseconds 600
+
                 Save-WindowPng $sHwnd (Join-Path $OutDir "search-$themeName.png")
                 $searchWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
                 Start-Sleep -Seconds 1

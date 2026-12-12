@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
@@ -14,8 +16,32 @@ namespace WingetUSoft;
 /// Fila de resultados de búsqueda. Envuelve <see cref="WingetSearchResult"/> para exponer a XAML la
 /// etiqueta localizada de "ya instalado" (el modelo de Core no conoce la localización ni debe).
 /// </summary>
-public sealed class SearchResultViewModel(WingetSearchResult result)
+public sealed class SearchResultViewModel(WingetSearchResult result, bool isMarked = false) : INotifyPropertyChanged
 {
+    private bool _isMarked = isMarked;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public WingetSearchResult Result => result;
+
+    /// <summary>Casilla de la fila: los resultados marcados son los que se instalan en lote.</summary>
+    public bool IsMarked
+    {
+        get => _isMarked;
+        set
+        {
+            if (_isMarked == value) return;
+            _isMarked = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsMarked)));
+        }
+    }
+
+    /// <summary>Lo ya instalado no se marca: se actualiza desde la ventana principal.</summary>
+    public bool IsSelectable => !IsInstalled;
+
+    /// <summary>Nombre accesible de la casilla: sin él se anunciaría solo como «casilla».</summary>
+    public string SelectLabel => L.T("search.selectAccessible", Name);
+
     public string Name => result.Name;
     public string Id => result.Id;
     public string Version => result.Version;
@@ -50,6 +76,13 @@ public sealed partial class SearchWindow : Window
 
     private readonly AppSettings _settings;
     private readonly ObservableCollection<SearchResultViewModel> _results = [];
+
+    /// <summary>
+    /// Lo marcado para instalar, en el orden en que se marcó. Sobrevive a una búsqueda nueva (crítica de diseño,
+    /// 2026-12-12): buscar «7zip», marcarlo, buscar «vlc» y marcarlo instala los dos. La confirmación los nombra
+    /// todos, también los que la búsqueda actual no enseña, igual que en Desinstalar.
+    /// </summary>
+    private readonly List<WingetSearchResult> _marked = [];
     private CancellationTokenSource? _cts;
 
     /// <summary>Estado de la lista de resultados, que decide qué cuenta el panel superpuesto (F-18).</summary>
@@ -92,7 +125,9 @@ public sealed partial class SearchWindow : Window
         txtBuscar.PlaceholderText = L.T("search.placeholder");
         txtBuscarLabel.Text = L.T("search.catalogLabel");
         btnBuscar.Content = L.T("search.search");
-        btnInstalar.Content = L.T("search.install");
+        AutomationProperties.SetName(chkSelectAll, L.T("grid.selectAllAccessible"));
+        ToolTipService.SetToolTip(chkSelectAll, L.T("grid.selectAllAccessible"));
+        UpdateSelectionUi();
         btnCancelar.Content = L.T("btn.cancel");
         expLog.Header = L.T("log.header");
         activityLog.SetAccessibleName(L.T("log.header"));
@@ -152,8 +187,14 @@ public sealed partial class SearchWindow : Window
             foreach (var r in found)
                 r.IsInstalled = installedIds.Contains(r.Id);
 
+            // Una marca de algo que ahora sale instalado ya no tiene sentido: se instaló en esta misma ventana.
+            _marked.RemoveAll(m => found.Any(r => r.IsInstalled && IsSameId(r, m)));
             foreach (var r in found)
-                _results.Add(new SearchResultViewModel(r));
+            {
+                var row = new SearchResultViewModel(r, isMarked: !r.IsInstalled && _marked.Any(m => IsSameId(m, r)));
+                row.PropertyChanged += Row_PropertyChanged;
+                _results.Add(row);
+            }
 
             txtEstado.Text = found.Count == 0
                 ? L.T("search.noResults", query)
@@ -180,7 +221,7 @@ public sealed partial class SearchWindow : Window
             // Solo se borra el campo si sigue apuntando a este CTS: así una operación posterior
             // que ya haya publicado el suyo no se queda sin token de cancelación.
             if (ReferenceEquals(_cts, cts)) _cts = null;
-            UpdateInstallButton();
+            UpdateSelectionUi();
             UpdateListState();
         }
     }
@@ -256,98 +297,192 @@ public sealed partial class SearchWindow : Window
 
     // --- Instalación ---
 
-    private void LvResults_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateInstallButton();
+    private void LvResults_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateSelectionUi();
 
-    private void UpdateInstallButton()
+    private static bool IsSameId(WingetSearchResult a, WingetSearchResult b) =>
+        string.Equals(a.Id, b.Id, StringComparison.OrdinalIgnoreCase);
+
+    private void Row_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        var selected = lvResults.SelectedItem as SearchResultViewModel;
+        if (e.PropertyName != nameof(SearchResultViewModel.IsMarked) || sender is not SearchResultViewModel row)
+            return;
+
+        _marked.RemoveAll(m => IsSameId(m, row.Result));
+        if (row.IsMarked) _marked.Add(row.Result);
+        UpdateSelectionUi();
+    }
+
+    /// <summary>Con algún resultado instalable sin marcar, los marca todos; si ya lo estaban, los desmarca.</summary>
+    private void ChkSelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        var selectable = _results.Where(r => r.IsSelectable).ToList();
+        bool mark = selectable.Any(r => !r.IsMarked);
+        foreach (var row in selectable) row.IsMarked = mark;
+        UpdateSelectionUi();
+    }
+
+    /// <summary>Lo marcado con las casillas; sin marcas, la fila resaltada, como hasta ahora.</summary>
+    private List<WingetSearchResult> GetInstallTargets()
+    {
+        if (_marked.Count > 0) return [.. _marked];
+        return lvResults.SelectedItem is SearchResultViewModel { IsSelectable: true } row ? [row.Result] : [];
+    }
+
+    private void UpdateSelectionUi()
+    {
+        btnInstalar.Content = _marked.Count > 1
+            ? L.T("search.installCount", _marked.Count)
+            : L.T("search.install");
         // Un paquete ya instalado no se "instala" otra vez: para eso está la ventana principal (actualizar).
-        btnInstalar.IsEnabled = selected is not null && !selected.IsInstalled && _cts is null;
+        btnInstalar.IsEnabled = _cts is null
+            && (_marked.Count > 0 || lvResults.SelectedItem is SearchResultViewModel { IsSelectable: true });
+
+        var selectable = _results.Where(r => r.IsSelectable).ToList();
+        int visibleMarked = selectable.Count(r => r.IsMarked);
+        chkSelectAll.IsEnabled = _cts is null && selectable.Count > 0;
+        chkSelectAll.IsChecked = visibleMarked == 0
+            ? false
+            : visibleMarked == selectable.Count ? true : null;
+    }
+
+    /// <summary>Una instalación nombra el programa; un lote, la lista (hasta diez), como en Desinstalar.</summary>
+    private Task<bool> ConfirmInstallAsync(List<WingetSearchResult> targets)
+    {
+        string body;
+        if (targets.Count == 1)
+        {
+            body = L.T("search.confirmInstallBody", targets[0].Name, targets[0].Id, targets[0].Version);
+        }
+        else
+        {
+            string list = string.Join("\n  • ", targets.Take(10).Select(p => p.Name));
+            if (targets.Count > 10) list += L.T("list.andMore", targets.Count - 10);
+            body = L.T("search.confirmInstallBatchBody", targets.Count, list);
+        }
+
+        return ShowConfirmAsync(L.T("search.confirmInstallTitle"), body, L.T("search.confirmInstallPrimary"));
     }
 
     private async void BtnInstalar_Click(object sender, RoutedEventArgs e)
     {
-        if (lvResults.SelectedItem is not SearchResultViewModel selected) return;
-
-        bool confirmed = await ShowConfirmAsync(
-            L.T("search.confirmInstallTitle"),
-            L.T("search.confirmInstallBody", selected.Name, selected.Id, selected.Version),
-            L.T("search.confirmInstallPrimary"));
-        if (!confirmed) return;
+        var targets = GetInstallTargets();
+        if (targets.Count == 0 || !await ConfirmInstallAsync(targets)) return;
 
         var cts = new CancellationTokenSource();
         _cts = cts;
-        bool reSearch = false;
         LogExpander.Reveal(expLog);   // la salida de winget se sigue en el registro (F-17)
         SetBusy(true);
-        txtEstado.Text = L.T("search.installing", selected.Name);
-        AppendLog(L.T("search.logInstalling", selected.Name, selected.Id), LogLineKind.Accent);
+        var opStopwatch = System.Diagnostics.Stopwatch.StartNew();
+        PackageBatchResult<WingetSearchResult>? result = null;
+        TaskbarProgress.SetIndeterminate(_hWnd);
 
         try
         {
-            var result = await WingetService.InstallPackageAsync(
-                selected.Id,
-                _settings.SilentMode,
-                progress: null,
-                cancellationToken: cts.Token,
-                logProgress: new Progress<string>(line =>
+            result = await PackageBatch.RunAsync(
+                targets,
+                (pkg, ct) => WingetService.InstallPackageAsync(
+                    pkg.Id,
+                    _settings.SilentMode,
+                    progress: null,
+                    cancellationToken: ct,
+                    logProgress: new Progress<string>(line =>
+                    {
+                        if (!string.IsNullOrWhiteSpace(line))
+                            AppendLog(line.TrimEnd());
+                    })),
+                onStarting: (pkg, position) =>
                 {
-                    if (!string.IsNullOrWhiteSpace(line))
-                        AppendLog(line.TrimEnd());
-                }));
-
-            if (result.Success)
-            {
-                InstalledSomething = true;
-                txtEstado.Text = L.T("search.installOk", selected.Name);
-                AppendLog(L.T("search.logInstallOk", selected.Name), LogLineKind.Success);
-                _settings.AddHistory(new HistoryEntry
+                    txtEstado.Text = targets.Count == 1
+                        ? L.T("search.installing", pkg.Name)
+                        : L.T("search.batchProgress", position, targets.Count, pkg.Name);
+                    AppendLog(L.T("search.logInstalling", pkg.Name, pkg.Id), LogLineKind.Accent);
+                },
+                onSucceeded: pkg =>
                 {
-                    Date = DateTime.Now,
-                    PackageName = selected.Name,
-                    PackageId = selected.Id,
-                    FromVersion = "",
-                    ToVersion = selected.Version,
-                    Success = true,
-                });
-                _settings.Save();
-
-                // Acaba de cambiar lo instalado: el caché queda obsoleto y la próxima consulta
-                // vuelve a listar. Es el único punto de la app que puede invalidarlo.
-                _installedIds = null;
-
-                reSearch = true;
-            }
-            else
-            {
-                txtEstado.Text = L.T("search.installFailed", selected.Name);
-                AppendLog(L.T("search.logInstallFailed", selected.Name, result.ExitCode), LogLineKind.Error);
-                await ShowInfoAsync(L.T("error.title"), L.T("search.installFailedBody", selected.Name, result.ExitCode));
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            txtEstado.Text = L.T("search.installCancelled");
-            AppendLog(L.T("search.installCancelled"), LogLineKind.Warning);
+                    InstalledSomething = true;
+                    AppendLog(L.T("search.logInstallOk", pkg.Name), LogLineKind.Success);
+                    _settings.AddHistory(new HistoryEntry
+                    {
+                        Date = DateTime.Now,
+                        PackageName = pkg.Name,
+                        PackageId = pkg.Id,
+                        FromVersion = "",
+                        ToVersion = pkg.Version,
+                        Success = true,
+                    });
+                },
+                onFailed: failure => AppendLog(
+                    L.T("search.logInstallFailedReason", failure.Item.Name, failure.Reason), LogLineKind.Error),
+                cancellationToken: cts.Token);
         }
         catch (Exception ex)
         {
-            txtEstado.Text = L.T("search.installFailed", selected.Name);
+            txtEstado.Text = L.T("search.installFailed", targets[0].Name);
             AppendLog(L.T("error.genericPrefix", ex.Message), LogLineKind.Error);
             await ShowInfoAsync(L.T("error.title"), ex.Message);
         }
         finally
         {
+            TaskbarProgress.Clear(_hWnd);
             SetBusy(false);
             cts.Dispose();
             if (ReferenceEquals(_cts, cts)) _cts = null;
-            UpdateInstallButton();
+            UpdateSelectionUi();
         }
 
-        // Repite la búsqueda para que la fila pase a "Instalado": dejarla como estaba invitaría a
-        // instalarlo otra vez. Va fuera del try porque SearchAsync publica su propio CTS en _cts: hacerlo
-        // dentro dejaba el de la instalación sin liberar.
-        if (reSearch) await SearchAsync();
+        if (result is not null) await FinishInstallAsync(targets, result);
+
+        if (Notifier.ShouldNotify(opStopwatch.Elapsed, _settings.ShowNotifications, result?.Cancelled == true, TimeSpan.FromSeconds(10)))
+            Notifier.OperationFinished(_hWnd);
+    }
+
+    /// <summary>
+    /// Cierra el lote: historial guardado una vez, marcas de lo instalado quitadas, un único resumen de los fallos y
+    /// la búsqueda repetida para que lo instalado pase a «Instalado».
+    /// </summary>
+    private async Task FinishInstallAsync(List<WingetSearchResult> targets, PackageBatchResult<WingetSearchResult> result)
+    {
+        if (result.Cancelled) AppendLog(L.T("search.installCancelled"), LogLineKind.Warning);
+
+        if (result.Succeeded.Count > 0)
+        {
+            _settings.Save();
+            // Acaba de cambiar lo instalado: el caché queda obsoleto y la próxima consulta vuelve a listar. Es el
+            // único punto de la app que puede invalidarlo.
+            _installedIds = null;
+            _marked.RemoveAll(m => result.Succeeded.Any(s => IsSameId(s, m)));
+        }
+
+        string status = (result.Cancelled, targets.Count) switch
+        {
+            (true, 1) => L.T("search.installCancelled"),
+            (true, _) => L.T("search.batchCancelled", result.Succeeded.Count, result.Failed.Count, result.NotCompleted),
+            (false, 1) when result.Succeeded.Count == 1 => L.T("search.installOk", targets[0].Name),
+            (false, 1) => L.T("search.installFailed", targets[0].Name),
+            _ => L.T("search.batchSummary", result.Succeeded.Count, result.Failed.Count)
+        };
+        txtEstado.Text = status;
+
+        if (result.Failed.Count == 1)
+        {
+            var failure = result.Failed[0];
+            await ShowInfoAsync(L.T("error.title"),
+                L.T("search.installFailed", failure.Item.Name) + "\n\n" + failure.Reason);
+        }
+        else if (result.Failed.Count > 1)
+        {
+            string list = string.Join("\n  • ", result.Failed.Take(10).Select(f => $"{f.Item.Name}: {f.Reason}"));
+            if (result.Failed.Count > 10) list += L.T("list.andMore", result.Failed.Count - 10);
+            await ShowInfoAsync(L.T("error.title"), L.T("search.batchErrorBody", list));
+        }
+
+        // Repite la búsqueda para que las filas pasen a «Instalado»: dejarlas como estaban invitaría a instalarlas
+        // otra vez. SearchAsync pisa la barra de estado con el recuento, así que el resumen se repone después.
+        if (result.Succeeded.Count > 0)
+        {
+            await SearchAsync();
+            txtEstado.Text = status;
+        }
     }
 
     private void BtnCancelar_Click(object sender, RoutedEventArgs e)
@@ -363,8 +498,9 @@ public sealed partial class SearchWindow : Window
         btnBuscar.IsEnabled = !busy;
         txtBuscar.IsEnabled = !busy;
         btnCancelar.IsEnabled = busy;
-        btnInstalar.IsEnabled = !busy && lvResults.SelectedItem is SearchResultViewModel { IsInstalled: false };
+        lvResults.IsEnabled = !busy;
         progressRing.IsActive = busy;
+        UpdateSelectionUi();
     }
 
     private Task<bool> ShowConfirmAsync(string title, string body, string primaryText) =>

@@ -32,6 +32,13 @@ public sealed class SearchWindowTests(AppFixture fixture)
             var install = searchWindow.FindFirstDescendant(cf => cf.ByAutomationId("btnInstalar"));
             Assert.NotNull(install);
             Assert.False(install!.IsEnabled);
+
+            // Casilla de «marcar todo» (crítica de diseño, 2026-12-12): con nombre accesible y deshabilitada
+            // mientras no hay resultados que marcar.
+            var selectAll = searchWindow.FindFirstDescendant(cf => cf.ByAutomationId("chkSelectAll"));
+            Assert.NotNull(selectAll);
+            Assert.False(selectAll!.IsEnabled);
+            Assert.False(string.IsNullOrWhiteSpace(selectAll.Name));
         }
         finally
         {
