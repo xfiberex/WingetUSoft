@@ -28,27 +28,81 @@
                                          FalseValue="{StaticResource PackageCellTextStyle}" />
 
         </Grid.Resources>
+        <!-- Página (2*) y registro: la fila del registro es Auto plegado y * desplegado (LogExpander), así que
+             desplegado se reparte el alto 2:1 con la página, como cuando vivía bajo la tabla. -->
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="2*" />
+            <RowDefinition x:Name="rowLog" Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Custom Title Bar -->
-        <Grid x:Name="AppTitleBar" Grid.Row="0" Height="32" Background="Transparent">
-            <StackPanel Orientation="Horizontal"
-                        VerticalAlignment="Center"
-                        Margin="12,0,0,0"
-                        Spacing="8">
-                <Image x:Name="TitleBarIcon"
-                       Width="16"
-                       Height="16"
-                       VerticalAlignment="Center" />
-                <TextBlock x:Name="TitleTextBlock"
-                           Text="WingetUSoft"
-                           VerticalAlignment="Center"
-                           Style="{StaticResource CaptionTextBlockStyle}" />
-            </StackPanel>
+        <!-- Barra de título. Solo AppTitleBar es zona de arrastre (WindowChrome la registra): el botón de Ayuda va
+             fuera de ella para recibir clics, y la última columna reserva el hueco de los botones del sistema
+             (UpdateTitleBarInset). -->
+        <Grid Grid.Row="0" Height="32">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="TitleBarRightInset" Width="138" />
+            </Grid.ColumnDefinitions>
+            <Grid x:Name="AppTitleBar" Background="Transparent">
+                <StackPanel Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Margin="12,0,0,0"
+                            Spacing="8">
+                    <Image x:Name="TitleBarIcon"
+                           Width="16"
+                           Height="16"
+                           VerticalAlignment="Center" />
+                    <TextBlock x:Name="TitleTextBlock"
+                               Text="WingetUSoft"
+                               VerticalAlignment="Center"
+                               Style="{StaticResource CaptionTextBlockStyle}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Ayuda (crítica de diseño, 2026-12-12): en la barra de órdenes bajaba sola a una segunda línea y le
+                 quitaba a la tabla una fila entera para algo que se abre de higos a brevas. Aquí, junto a los
+                 botones del sistema, es donde la ponen las apps de Windows 11. Solo icono: el nombre accesible y
+                 el tooltip los pone ApplyLocalizedStrings. -->
+            <Button x:Name="btnAyuda"
+                    Grid.Column="1"
+                    Style="{StaticResource TitleBarButtonStyle}">
+                <FontIcon Glyph="&#xE897;" FontSize="14" />
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuFlyoutItem x:Name="menuBuscarActualizacion"
+                                        Text="Buscar actualización de WingetUSoft..."
+                                        Click="MenuBuscarActualizacion_Click">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE777;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem x:Name="menuWhatsNew" Text="Novedades..." Click="MenuWhatsNew_Click">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE789;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem x:Name="menuLicencia" Text="Licencia" Click="MenuLicencia_Click">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8A5;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem x:Name="menuAvisosTerceros" Text="Avisos de terceros" Click="MenuAvisosTerceros_Click">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE7BE;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem x:Name="menuAcercaDe" Text="Acerca de..." Click="MenuAcercaDe_Click">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE946;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
         </Grid>
 
         <!-- Main Content -->
@@ -68,14 +122,15 @@
                       HorizontalScrollBarVisibility="Disabled"
                       HorizontalScrollMode="Disabled">
             <Grid x:Name="ContentGrid"
-                  Padding="16"
+                  Padding="16,16,16,8"
                   Height="{Binding ViewportHeight, ElementName=ContentScroller}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <!-- Piso de la zona tabla+log: por debajo de esto el ScrollViewer desplaza la
-                         página en vez de seguir encogiendo la tabla hasta hacerla inservible. -->
-                    <RowDefinition Height="*" MinHeight="300" />
+                    <!-- Piso de la tabla: por debajo de esto el ScrollViewer desplaza la página en vez de
+                         seguir encogiendo la tabla hasta hacerla inservible. Eran 300 con el registro plegado
+                         dentro (su cabecera y el separador); el registro vive ahora fuera, en la fila de abajo. -->
+                    <RowDefinition Height="*" MinHeight="240" />
                 </Grid.RowDefinitions>
 
                 <!-- Aviso de versión nueva, a lo alto del contenido y no dentro de la tarjeta de cabecera (F-22):
@@ -234,96 +289,58 @@
                                 </DropDownButton.Flyout>
                             </DropDownButton>
 
-                            <!-- Help menu -->
-                            <DropDownButton x:Name="btnAyuda" Height="32">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE897;" FontSize="14" />
-                                    <TextBlock x:Name="txtAyudaLabel" Text="Ayuda" />
+                            <!-- Filtros. Son un solo hijo de la barra de órdenes (crítica de diseño, 2026-12-12): si
+                                 caben detrás de las órdenes, comparten línea con ellas y la tabla gana una fila; si no,
+                                 bajan enteros a la siguiente, nunca un filtro suelto. Dentro, su propio WrapPanel y no
+                                 un StackPanel horizontal: con anchos fijos (200 + 200) piden ~850 px y el mínimo de
+                                 ventana son 900 DIP, así que a 150 % de DPI o con etiquetas FR/IT el cuadro de
+                                 búsqueda quedaba recortado y sin scroll con el que alcanzarlo (el ScrollViewer que la
+                                 contiene lleva HorizontalScrollMode="Disabled"). Cada etiqueta va con su control
+                                 dentro de un StackPanel para que el par salte de fila junto y la etiqueta nunca quede
+                                 huérfana al final de la anterior. -->
+                            <local:WrapPanel HorizontalSpacing="12" VerticalSpacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock x:Name="txtFuenteLabel" Text="Fuente:" VerticalAlignment="Center"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <ComboBox x:Name="cmbFuente" Width="200"
+                                              AutomationProperties.LabeledBy="{Binding ElementName=txtFuenteLabel}"
+                                              SelectionChanged="CmbFuente_SelectionChanged">
+                                        <ComboBoxItem x:Name="cmbFuenteAllItem" Content="Todas las fuentes" IsSelected="True" />
+                                    </ComboBox>
                                 </StackPanel>
-                                <DropDownButton.Flyout>
-                                    <MenuFlyout>
-                                        <MenuFlyoutItem x:Name="menuBuscarActualizacion"
-                                                        Text="Buscar actualización de WingetUSoft..."
-                                                        Click="MenuBuscarActualizacion_Click">
-                                            <MenuFlyoutItem.Icon>
-                                                <FontIcon Glyph="&#xE777;" />
-                                            </MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutItem x:Name="menuWhatsNew" Text="Novedades..." Click="MenuWhatsNew_Click">
-                                            <MenuFlyoutItem.Icon>
-                                                <FontIcon Glyph="&#xE789;" />
-                                            </MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem x:Name="menuLicencia" Text="Licencia" Click="MenuLicencia_Click">
-                                            <MenuFlyoutItem.Icon>
-                                                <FontIcon Glyph="&#xE8A5;" />
-                                            </MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutItem x:Name="menuAvisosTerceros" Text="Avisos de terceros" Click="MenuAvisosTerceros_Click">
-                                            <MenuFlyoutItem.Icon>
-                                                <FontIcon Glyph="&#xE7BE;" />
-                                            </MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem x:Name="menuAcercaDe" Text="Acerca de..." Click="MenuAcercaDe_Click">
-                                            <MenuFlyoutItem.Icon>
-                                                <FontIcon Glyph="&#xE946;" />
-                                            </MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                    </MenuFlyout>
-                                </DropDownButton.Flyout>
-                            </DropDownButton>
-                        </local:WrapPanel>
-
-                        <!-- Filters row. WrapPanel y no StackPanel horizontal: con anchos fijos (200 + 200)
-                             la fila pide ~850 px y el mínimo de ventana son 900 DIP, así que a 150 % de DPI o
-                             con etiquetas FR/IT el cuadro de búsqueda quedaba recortado y sin scroll con el
-                             que alcanzarlo (el ScrollViewer que la contiene lleva HorizontalScrollMode="Disabled").
-                             Cada etiqueta va con su control dentro de un StackPanel para que el par salte de
-                             fila junto y la etiqueta nunca quede huérfana al final de la anterior. -->
-                        <local:WrapPanel HorizontalSpacing="12" VerticalSpacing="8">
-                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                <TextBlock x:Name="txtFuenteLabel" Text="Fuente:" VerticalAlignment="Center"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <ComboBox x:Name="cmbFuente" Width="200"
-                                          AutomationProperties.LabeledBy="{Binding ElementName=txtFuenteLabel}"
-                                          SelectionChanged="CmbFuente_SelectionChanged">
-                                    <ComboBoxItem x:Name="cmbFuenteAllItem" Content="Todas las fuentes" IsSelected="True" />
-                                </ComboBox>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                <TextBlock x:Name="txtExcluidosLabel" Text="Excluidos:" VerticalAlignment="Center"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <DropDownButton x:Name="btnFiltroExcluidos" Content="Todos" Height="32" MinWidth="130" HorizontalContentAlignment="Left"
-                                                AutomationProperties.LabeledBy="{Binding ElementName=txtExcluidosLabel}">
-                                    <DropDownButton.Flyout>
-                                        <MenuFlyout>
-                                            <RadioMenuFlyoutItem x:Name="menuFiltroTodos" Text="Todos" IsChecked="True"
-                                                                 GroupName="FiltroExcluidos" Click="MenuFiltroTodos_Click" />
-                                            <RadioMenuFlyoutItem x:Name="menuFiltroNoExcluidos" Text="No excluidos"
-                                                                 GroupName="FiltroExcluidos" Click="MenuFiltroNoExcluidos_Click" />
-                                            <RadioMenuFlyoutItem x:Name="menuFiltroSoloExcluidos" Text="Solo excluidos"
-                                                                 GroupName="FiltroExcluidos" Click="MenuFiltroSoloExcluidos_Click" />
-                                        </MenuFlyout>
-                                    </DropDownButton.Flyout>
-                                </DropDownButton>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                <TextBlock x:Name="txtBuscarLabel" Text="Buscar:" VerticalAlignment="Center"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBox x:Name="txtBuscar"
-                                         PlaceholderText="Nombre o Id..."
-                                         Width="200" Height="32"
-                                         VerticalAlignment="Center"
-                                         AutomationProperties.LabeledBy="{Binding ElementName=txtBuscarLabel}"
-                                         AutomationProperties.AcceleratorKey="Ctrl+F"
-                                         TextChanged="TxtBuscar_TextChanged">
-                                    <TextBox.KeyboardAccelerators>
-                                        <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="SearchAccelerator_Invoked" />
-                                    </TextBox.KeyboardAccelerators>
-                                </TextBox>
-                            </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock x:Name="txtExcluidosLabel" Text="Excluidos:" VerticalAlignment="Center"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <DropDownButton x:Name="btnFiltroExcluidos" Content="Todos" Height="32" MinWidth="130" HorizontalContentAlignment="Left"
+                                                    AutomationProperties.LabeledBy="{Binding ElementName=txtExcluidosLabel}">
+                                        <DropDownButton.Flyout>
+                                            <MenuFlyout>
+                                                <RadioMenuFlyoutItem x:Name="menuFiltroTodos" Text="Todos" IsChecked="True"
+                                                                     GroupName="FiltroExcluidos" Click="MenuFiltroTodos_Click" />
+                                                <RadioMenuFlyoutItem x:Name="menuFiltroNoExcluidos" Text="No excluidos"
+                                                                     GroupName="FiltroExcluidos" Click="MenuFiltroNoExcluidos_Click" />
+                                                <RadioMenuFlyoutItem x:Name="menuFiltroSoloExcluidos" Text="Solo excluidos"
+                                                                     GroupName="FiltroExcluidos" Click="MenuFiltroSoloExcluidos_Click" />
+                                            </MenuFlyout>
+                                        </DropDownButton.Flyout>
+                                    </DropDownButton>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock x:Name="txtBuscarLabel" Text="Buscar:" VerticalAlignment="Center"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <TextBox x:Name="txtBuscar"
+                                             PlaceholderText="Nombre o Id..."
+                                             Width="200" Height="32"
+                                             VerticalAlignment="Center"
+                                             AutomationProperties.LabeledBy="{Binding ElementName=txtBuscarLabel}"
+                                             AutomationProperties.AcceleratorKey="Ctrl+F"
+                                             TextChanged="TxtBuscar_TextChanged">
+                                        <TextBox.KeyboardAccelerators>
+                                            <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="SearchAccelerator_Invoked" />
+                                        </TextBox.KeyboardAccelerators>
+                                    </TextBox>
+                                </StackPanel>
+                            </local:WrapPanel>
                         </local:WrapPanel>
                         <!-- Panel de información del paquete seleccionado. Siempre visible y con alto fijo: al
                              aparecer solo al seleccionar, empujaba la tabla 36 px hacia abajo (F-10). Sin selección
@@ -364,242 +381,231 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Main Split: DataGrid + Log. La fila del registro es Auto mientras está plegado y pasa a * al
-                     desplegarlo (LogExpander): plegado, la tabla se queda con todo el alto. -->
-                <Grid Grid.Row="2" Margin="0,0,0,8">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="2*" MinHeight="160" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition x:Name="rowLog" Height="Auto" />
-                    </Grid.RowDefinitions>
+                <!-- Tabla. Sin título encima (F-17): «Actualizaciones disponibles» era lo que ya dicen las
+                     columnas, la variante de la consulta la rotula «Consultar» y el recuento, la franja de estado. -->
+                <Border Grid.Row="2" Style="{StaticResource TableCardStyle}">
+                    <Grid>
+                        <!-- Cabecera + filas comparten scroll horizontal (misma anchura mínima) para
+                             que sigan alineadas cuando la ventana es más angosta que las columnas
+                             fijas del DataGrid; el ListView conserva su propio scroll vertical. -->
+                        <ScrollViewer x:Name="DataGridScroller"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      HorizontalScrollMode="Auto"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      VerticalScrollMode="Disabled">
+                            <!-- El Grid toma el ancho del viewport del ScrollViewer (piso MinWidth=780)
+                                 para que la columna "Nombre" (*) rellene cuando la ventana es ancha, y
+                                 solo aparezca scroll horizontal por debajo de 780px. -->
+                            <Grid MinWidth="780"
+                                  Width="{Binding ViewportWidth, ElementName=DataGridScroller}">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
 
-                    <!-- Tabla. Sin título encima (F-17): «Actualizaciones disponibles» era lo que ya dicen las
-                         columnas, la variante de la consulta la rotula «Consultar» y el recuento, la barra de estado. -->
-                    <Border Grid.Row="0" Style="{StaticResource TableCardStyle}">
-                        <Grid>
-                            <!-- Cabecera + filas comparten scroll horizontal (misma anchura mínima) para
-                                 que sigan alineadas cuando la ventana es más angosta que las columnas
-                                 fijas del DataGrid; el ListView conserva su propio scroll vertical. -->
-                            <ScrollViewer x:Name="DataGridScroller"
-                                          HorizontalScrollBarVisibility="Auto"
-                                          HorizontalScrollMode="Auto"
-                                          VerticalScrollBarVisibility="Disabled"
-                                          VerticalScrollMode="Disabled">
-                                <!-- El Grid toma el ancho del viewport del ScrollViewer (piso MinWidth=780)
-                                     para que la columna "Nombre" (*) rellene cuando la ventana es ancha, y
-                                     solo aparezca scroll horizontal por debajo de 780px. -->
-                                <Grid MinWidth="780"
-                                      Width="{Binding ViewportWidth, ElementName=DataGridScroller}">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="*" />
-                                    </Grid.RowDefinitions>
+                                <!-- Column Headers -->
+                                <Grid Grid.Row="0" Style="{StaticResource TableHeaderStyle}" Height="38"
+                                      Padding="8,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="54" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="190" />
+                                        <ColumnDefinition Width="100" />
+                                        <ColumnDefinition Width="100" />
+                                        <ColumnDefinition Width="75" />
+                                        <ColumnDefinition Width="80" />
+                                        <ColumnDefinition Width="40" />
+                                    </Grid.ColumnDefinitions>
+                                    <!-- Marcar/desmarcar todas las filas visibles. Es tri-estado solo para
+                                         poder MOSTRAR una selección parcial; el clic del usuario nunca deja
+                                         el estado indeterminado (ver ChkSelectAll_Click). -->
+                                    <CheckBox x:Name="chkSelectAll"
+                                              Grid.Column="0"
+                                              MinWidth="0"
+                                              IsThreeState="True"
+                                              IsEnabled="False"
+                                              VerticalAlignment="Center"
+                                              AutomationProperties.AcceleratorKey="Ctrl+A"
+                                              Click="ChkSelectAll_Click">
+                                        <CheckBox.KeyboardAccelerators>
+                                            <KeyboardAccelerator Key="A" Modifiers="Control" Invoked="SelectAllAccelerator_Invoked" />
+                                        </CheckBox.KeyboardAccelerators>
+                                    </CheckBox>
+                                    <!-- Sortable header cells -->
+                                    <Button x:Name="btnColNombre" Grid.Column="1" Tag="1"
+                                            Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortHeader_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock x:Name="colNombre" Text="Nombre" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="sortNombre" Text="" FontSize="9" VerticalAlignment="Center"
+                                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="btnColId" Grid.Column="2" Tag="2"
+                                            Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortHeader_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock x:Name="colId" Text="Id" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="sortId" Text="" FontSize="9" VerticalAlignment="Center"
+                                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="btnColVersion" Grid.Column="3" Tag="3"
+                                            Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortHeader_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock x:Name="colVersion" Text="Versión" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="sortVersion" Text="" FontSize="9" VerticalAlignment="Center"
+                                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="btnColDisponible" Grid.Column="4" Tag="4"
+                                            Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortHeader_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock x:Name="colDisponible" Text="Disponible" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="sortAvailable" Text="" FontSize="9" VerticalAlignment="Center"
+                                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="btnColFuente" Grid.Column="5" Tag="5"
+                                            Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortHeader_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock x:Name="colFuente" Text="Fuente" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="sortSource" Text="" FontSize="9" VerticalAlignment="Center"
+                                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <!-- Cabecera con texto (crítica de diseño, 2026-11-20). Era solo un icono, con el nombre en
+                                         el tooltip (F-20), y quien no pasaba el ratón por encima no sabía qué marcaba
+                                         la columna. Además ya no es solo «excluido u omitido»: desde F-19 también
+                                         enseña el estado de cada paquete durante el lote. -->
+                                    <TextBlock x:Name="colEstado" Grid.Column="6" Text="Estado" FontWeight="SemiBold"
+                                               VerticalAlignment="Center" Margin="8,0,0,0"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Grid>
 
-                                    <!-- Column Headers -->
-                                    <Grid Grid.Row="0" Style="{StaticResource TableHeaderStyle}" Height="38"
-                                          Padding="8,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="54" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="190" />
-                                            <ColumnDefinition Width="100" />
-                                            <ColumnDefinition Width="100" />
-                                            <ColumnDefinition Width="75" />
-                                            <ColumnDefinition Width="80" />
-                                            <ColumnDefinition Width="40" />
-                                        </Grid.ColumnDefinitions>
-                                        <!-- Marcar/desmarcar todas las filas visibles. Es tri-estado solo para
-                                             poder MOSTRAR una selección parcial; el clic del usuario nunca deja
-                                             el estado indeterminado (ver ChkSelectAll_Click). -->
-                                        <CheckBox x:Name="chkSelectAll"
-                                                  Grid.Column="0"
-                                                  MinWidth="0"
-                                                  IsThreeState="True"
-                                                  IsEnabled="False"
-                                                  VerticalAlignment="Center"
-                                                  AutomationProperties.AcceleratorKey="Ctrl+A"
-                                                  Click="ChkSelectAll_Click">
-                                            <CheckBox.KeyboardAccelerators>
-                                                <KeyboardAccelerator Key="A" Modifiers="Control" Invoked="SelectAllAccelerator_Invoked" />
-                                            </CheckBox.KeyboardAccelerators>
-                                        </CheckBox>
-                                        <!-- Sortable header cells -->
-                                        <Button x:Name="btnColNombre" Grid.Column="1" Tag="1"
-                                                Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortHeader_Click">
-                                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                                <TextBlock x:Name="colNombre" Text="Nombre" FontWeight="SemiBold" VerticalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <TextBlock x:Name="sortNombre" Text="" FontSize="9" VerticalAlignment="Center"
-                                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button x:Name="btnColId" Grid.Column="2" Tag="2"
-                                                Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortHeader_Click">
-                                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                                <TextBlock x:Name="colId" Text="Id" FontWeight="SemiBold" VerticalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <TextBlock x:Name="sortId" Text="" FontSize="9" VerticalAlignment="Center"
-                                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button x:Name="btnColVersion" Grid.Column="3" Tag="3"
-                                                Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortHeader_Click">
-                                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                                <TextBlock x:Name="colVersion" Text="Versión" FontWeight="SemiBold" VerticalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <TextBlock x:Name="sortVersion" Text="" FontSize="9" VerticalAlignment="Center"
-                                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button x:Name="btnColDisponible" Grid.Column="4" Tag="4"
-                                                Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortHeader_Click">
-                                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                                <TextBlock x:Name="colDisponible" Text="Disponible" FontWeight="SemiBold" VerticalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <TextBlock x:Name="sortAvailable" Text="" FontSize="9" VerticalAlignment="Center"
-                                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button x:Name="btnColFuente" Grid.Column="5" Tag="5"
-                                                Style="{StaticResource ColumnHeaderButtonStyle}" Click="SortHeader_Click">
-                                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                                <TextBlock x:Name="colFuente" Text="Fuente" FontWeight="SemiBold" VerticalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <TextBlock x:Name="sortSource" Text="" FontSize="9" VerticalAlignment="Center"
-                                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                            </StackPanel>
-                                        </Button>
-                                        <!-- Cabecera con texto (crítica de diseño, 2026-11-20). Era solo un icono, con el nombre en
-                                             el tooltip (F-20), y quien no pasaba el ratón por encima no sabía qué marcaba
-                                             la columna. Además ya no es solo «excluido u omitido»: desde F-19 también
-                                             enseña el estado de cada paquete durante el lote. -->
-                                        <TextBlock x:Name="colEstado" Grid.Column="6" Text="Estado" FontWeight="SemiBold"
-                                                   VerticalAlignment="Center" Margin="8,0,0,0"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-
-                                    <ListView x:Name="lvPackages" ItemContainerStyle="{StaticResource TableRowContainerStyle}"
-                                              Grid.Row="1"
-                                              SelectionMode="Single"
-                                              SelectionChanged="LvPackages_SelectionChanged"
-                                              ContextRequested="LvPackages_ContextRequested"
-                                              KeyboardAcceleratorPlacementMode="Hidden">
-                                        <!-- Supr excluye la fila resaltada. Sin tooltip sobre toda la tabla: la tecla se
-                                             descubre en «Excluir» del menú contextual (KeyboardAcceleratorTextOverride). -->
-                                        <ListView.KeyboardAccelerators>
-                                            <KeyboardAccelerator Key="Delete" Invoked="ExcludeAccelerator_Invoked" />
-                                        </ListView.KeyboardAccelerators>
-                                        <ListView.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid Height="36" Padding="8,0"
-                                                      AutomationProperties.Name="{Binding RowLabel}">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="54" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="190" />
-                                                        <ColumnDefinition Width="100" />
-                                                        <ColumnDefinition Width="100" />
-                                                        <ColumnDefinition Width="75" />
-                                                        <ColumnDefinition Width="80" />
-                                                        <ColumnDefinition Width="40" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                              IsEnabled="{Binding IsSelectable}"
-                                                              VerticalAlignment="Center" MinWidth="0"
-                                                              AutomationProperties.Name="{Binding SelectLabel}" />
-                                                    <!-- Nombre e Id se recortan a menudo: el tooltip enseña el valor entero (F-20). -->
-                                                    <TextBlock Grid.Column="1" Text="{Binding Name}"
-                                                               ToolTipService.ToolTip="{Binding Name}"
-                                                               Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding Id}"
-                                                               ToolTipService.ToolTip="{Binding Id}"
-                                                               Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
-                                                    <TextBlock Grid.Column="3" Text="{Binding VersionText}"
-                                                               Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
-                                                    <TextBlock Grid.Column="4" Text="{Binding AvailableText}"
-                                                               Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
-                                                    <TextBlock Grid.Column="5" Text="{Binding Source}"
-                                                               Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
-                                                    <!-- Ni excluido ni omitido son errores: son decisiones del usuario.
-                                                         En rojo (como iba hasta v1.5.0) competían con los fallos reales
-                                                         del registro. Gris secundario, coherente con la fila atenuada.
-                                                         El glifo distingue los dos estados: bloqueo (excluido, todo el
-                                                         paquete, permanente) frente a pausa (versión omitida, temporal). -->
-                                                    <FontIcon Grid.Column="6"
-                                                              Glyph="{Binding StatusGlyph}"
-                                                              FontSize="14"
+                                <ListView x:Name="lvPackages" ItemContainerStyle="{StaticResource TableRowContainerStyle}"
+                                          Grid.Row="1"
+                                          SelectionMode="Single"
+                                          SelectionChanged="LvPackages_SelectionChanged"
+                                          ContextRequested="LvPackages_ContextRequested"
+                                          KeyboardAcceleratorPlacementMode="Hidden">
+                                    <!-- Supr excluye la fila resaltada. Sin tooltip sobre toda la tabla: la tecla se
+                                         descubre en «Excluir» del menú contextual (KeyboardAcceleratorTextOverride). -->
+                                    <ListView.KeyboardAccelerators>
+                                        <KeyboardAccelerator Key="Delete" Invoked="ExcludeAccelerator_Invoked" />
+                                    </ListView.KeyboardAccelerators>
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Height="36" Padding="8,0"
+                                                  AutomationProperties.Name="{Binding RowLabel}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="54" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="190" />
+                                                    <ColumnDefinition Width="100" />
+                                                    <ColumnDefinition Width="100" />
+                                                    <ColumnDefinition Width="75" />
+                                                    <ColumnDefinition Width="80" />
+                                                    <ColumnDefinition Width="40" />
+                                                </Grid.ColumnDefinitions>
+                                                <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                          IsEnabled="{Binding IsSelectable}"
+                                                          VerticalAlignment="Center" MinWidth="0"
+                                                          AutomationProperties.Name="{Binding SelectLabel}" />
+                                                <!-- Nombre e Id se recortan a menudo: el tooltip enseña el valor entero (F-20). -->
+                                                <TextBlock Grid.Column="1" Text="{Binding Name}"
+                                                           ToolTipService.ToolTip="{Binding Name}"
+                                                           Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Id}"
+                                                           ToolTipService.ToolTip="{Binding Id}"
+                                                           Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
+                                                <TextBlock Grid.Column="3" Text="{Binding VersionText}"
+                                                           Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
+                                                <TextBlock Grid.Column="4" Text="{Binding AvailableText}"
+                                                           Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
+                                                <TextBlock Grid.Column="5" Text="{Binding Source}"
+                                                           Style="{Binding IsDimmed, Converter={StaticResource PackageCellStyleConverter}}" />
+                                                <!-- Ni excluido ni omitido son errores: son decisiones del usuario.
+                                                     En rojo (como iba hasta v1.5.0) competían con los fallos reales
+                                                     del registro. Gris secundario, coherente con la fila atenuada.
+                                                     El glifo distingue los dos estados: bloqueo (excluido, todo el
+                                                     paquete, permanente) frente a pausa (versión omitida, temporal). -->
+                                                <FontIcon Grid.Column="6"
+                                                          Glyph="{Binding StatusGlyph}"
+                                                          FontSize="14"
+                                                          VerticalAlignment="Center"
+                                                          Margin="8,0,0,0"
+                                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                          AutomationProperties.Name="{Binding StatusLabel}"
+                                                          ToolTipService.ToolTip="{Binding StatusLabel}"
+                                                          Visibility="{Binding ShowStatusGlyph, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                <!-- El paquete que se está actualizando lleva un anillo; en cola, correcto
+                                                     y fallido llevan su glifo, con el motivo del fallo en el tooltip (F-19). -->
+                                                <ProgressRing Grid.Column="6"
+                                                              IsActive="{Binding IsOperationRunning}"
+                                                              Width="16" Height="16"
+                                                              HorizontalAlignment="Left"
                                                               VerticalAlignment="Center"
                                                               Margin="8,0,0,0"
-                                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                               AutomationProperties.Name="{Binding StatusLabel}"
                                                               ToolTipService.ToolTip="{Binding StatusLabel}"
-                                                              Visibility="{Binding ShowStatusGlyph, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                                    <!-- El paquete que se está actualizando lleva un anillo; en cola, correcto
-                                                         y fallido llevan su glifo, con el motivo del fallo en el tooltip (F-19). -->
-                                                    <ProgressRing Grid.Column="6"
-                                                                  IsActive="{Binding IsOperationRunning}"
-                                                                  Width="16" Height="16"
-                                                                  HorizontalAlignment="Left"
-                                                                  VerticalAlignment="Center"
-                                                                  Margin="8,0,0,0"
-                                                                  AutomationProperties.Name="{Binding StatusLabel}"
-                                                                  ToolTipService.ToolTip="{Binding StatusLabel}"
-                                                                  Visibility="{Binding IsOperationRunning, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                                    <!-- Acciones de la fila a la vista (crítica de diseño, 2026-11-20): omitir esta versión,
-                                                         excluir, copiar… solo se alcanzaban con clic derecho o Mayús+F10, y quien no
-                                                         conocía el menú contextual no las encontraba. Abre el mismo menú. -->
-                                                    <Button Grid.Column="7"
-                                                            Style="{StaticResource RowMoreButtonStyle}"
-                                                            Click="RowMore_Click"
-                                                            IsEnabled="{Binding CanShowRowMenu}"
-                                                            AutomationProperties.Name="{Binding MoreActionsLabel}"
-                                                            ToolTipService.ToolTip="{Binding MoreActionsLabel}">
-                                                        <FontIcon Glyph="&#xE712;" FontSize="14" />
-                                                    </Button>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ListView.ItemTemplate>
-                                    </ListView>
+                                                              Visibility="{Binding IsOperationRunning, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                <!-- Acciones de la fila a la vista (crítica de diseño, 2026-11-20): omitir esta versión,
+                                                     excluir, copiar… solo se alcanzaban con clic derecho o Mayús+F10, y quien no
+                                                     conocía el menú contextual no las encontraba. Abre el mismo menú. -->
+                                                <Button Grid.Column="7"
+                                                        Style="{StaticResource RowMoreButtonStyle}"
+                                                        Click="RowMore_Click"
+                                                        IsEnabled="{Binding CanShowRowMenu}"
+                                                        AutomationProperties.Name="{Binding MoreActionsLabel}"
+                                                        ToolTipService.ToolTip="{Binding MoreActionsLabel}">
+                                                    <FontIcon Glyph="&#xE712;" FontSize="14" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
 
-                                    <local:ListStatePanel x:Name="panelListState"
-                                                          Grid.Row="1"
-                                                          ActionInvoked="PanelListState_ActionInvoked" />
-                                </Grid>
-                            </ScrollViewer>
-                        </Grid>
-                    </Border>
-
-                    <!-- Splitter -->
-                    <Border Grid.Row="1" Height="6" Background="Transparent" />
-
-                    <!-- Registro plegable (F-17): reservaba un tercio del alto aunque estuviera vacío. Se abre solo al
-                         empezar un lote y ante un error (LogExpander); el usuario puede plegarlo y desplegarlo. -->
-                    <Expander x:Name="expLog"
-                              Grid.Row="2"
-                              Header="Actividad y resultados"
-                              HorizontalAlignment="Stretch"
-                              VerticalAlignment="Stretch"
-                              HorizontalContentAlignment="Stretch"
-                              VerticalContentAlignment="Stretch"
-                              Padding="12">
-                        <local:ActivityLog x:Name="activityLog" MaxLines="400" />
-                    </Expander>
-                </Grid>
+                                <local:ListStatePanel x:Name="panelListState"
+                                                      Grid.Row="1"
+                                                      ActionInvoked="PanelListState_ActionInvoked" />
+                            </Grid>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
             </Grid>
         </ScrollViewer>
 
-        <!-- Barra de estado: anclada al Grid raíz, fuera del ScrollViewer de la página. Mientras una
-             operación larga corre, este texto (con velocidad y ETA) y la barra de progreso son lo
-             único que el usuario mira; dentro de la página desplazable podían quedar fuera de la
-             vista en ventanas bajas o si el usuario subía el scroll. -->
-        <Border Grid.Row="2" Style="{StaticResource CompactCardStyle}"
-                Margin="16,0,16,16">
-            <StackPanel Spacing="8">
-                <Grid>
+        <!-- Estado y registro en una sola franja (crítica de diseño, 2026-12-12): eran dos tarjetas apiladas, la
+             cabecera plegada del registro y la barra de estado, que le quitaban a la tabla casi dos filas. Ahora la
+             cabecera del Expander ES la barra de estado: dice lo que pasa y, al desplegarla, enseña el detalle.
+             Anclada al Grid raíz, fuera del ScrollViewer de la página: mientras una operación larga corre, este
+             texto (con velocidad y ETA) y la barra de progreso son lo único que el usuario mira, y dentro de la
+             página desplazable podían quedar fuera de la vista en ventanas bajas.
+             El nombre accesible del Expander es el del registro (ApplyLocalizedStrings); txtEstado sigue siendo
+             la región activa que anuncia el progreso (LiveRegion). -->
+        <Expander x:Name="expLog"
+                  Grid.Row="2"
+                  Margin="16,0,16,16"
+                  HorizontalAlignment="Stretch"
+                  VerticalAlignment="Stretch"
+                  HorizontalContentAlignment="Stretch"
+                  VerticalContentAlignment="Stretch"
+                  Padding="12">
+            <Expander.Header>
+                <Grid ColumnSpacing="12" RowSpacing="8" Padding="0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <TextBlock x:Name="txtEstado"
                                Grid.Column="0"
                                Text="Listo."
@@ -609,14 +615,23 @@
                     <ProgressRing x:Name="progressRing"
                                   Grid.Column="1"
                                   IsActive="False"
-                                  Width="20" Height="20"
-                                  Margin="12,0,0,0" />
+                                  Width="20" Height="20" />
+                    <!-- Lo que hay al desplegar: sin este rótulo, la cabecera parecería solo un mensaje. -->
+                    <TextBlock x:Name="txtLogHeader"
+                               Grid.Column="2"
+                               Text="Actividad y resultados"
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               VerticalAlignment="Center" />
+                    <ProgressBar x:Name="pbGlobal"
+                                 Grid.Row="1"
+                                 Grid.ColumnSpan="3"
+                                 Visibility="Collapsed"
+                                 Minimum="0" Maximum="1"
+                                 Value="0" />
                 </Grid>
-                <ProgressBar x:Name="pbGlobal"
-                             Visibility="Collapsed"
-                             Minimum="0" Maximum="1"
-                             Value="0" />
-            </StackPanel>
-        </Border>
+            </Expander.Header>
+            <local:ActivityLog x:Name="activityLog" MaxLines="400" />
+        </Expander>
     </Grid>
 </Window>

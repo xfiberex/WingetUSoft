@@ -96,7 +96,6 @@ public sealed class DensityTests
     [InlineData("btnActualizarTodo", "txtActualizarTodoLabel")]
     [InlineData("btnCancelar", "txtCancelarLabel")]
     [InlineData("btnHerramientas", "txtHerramientasLabel")]
-    [InlineData("btnAyuda", "txtAyudaLabel")]
     public void MainCommands_HaveIconAndLabel_AndAnAccessibleName(string button, string label)
     {
         var element = Load("MainWindow").Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == button);
@@ -108,6 +107,43 @@ public sealed class DensityTests
         string code = string.Concat(Directory.EnumerateFiles(UiDirectory(), "MainWindow*.cs").Select(File.ReadAllText));
         Assert.Contains($"CommandLabel.Set({button}, {label},", code, StringComparison.Ordinal);
         Assert.DoesNotContain($"{button}.Content =", code, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Ayuda va en la barra de título, junto a los botones del sistema, y no en la barra de órdenes (crítica de
+    /// diseño, 2026-12-12): allí bajaba sola a una segunda línea y le quitaba una fila a la tabla. Tiene que quedar
+    /// fuera de <c>AppTitleBar</c>, la zona de arrastre que registra <c>WindowChrome</c>, o no recibiría clics; y al
+    /// ser solo icono, el código le pone nombre accesible y tooltip.
+    /// </summary>
+    [Fact]
+    public void HelpButton_LivesInTheTitleBar_OutsideTheDragRegion_WithAName()
+    {
+        var doc = Load("MainWindow");
+        var help = doc.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "btnAyuda");
+        var dragRegion = doc.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "AppTitleBar");
+
+        Assert.Same(dragRegion.Parent, help.Parent);
+        Assert.DoesNotContain(help, dragRegion.Descendants());
+        Assert.DoesNotContain(help.Ancestors(), a => (string?)a.Attribute(Xaml + "Name") == "ContentScroller");
+        Assert.NotEmpty(help.Elements(Presentation + "FontIcon"));
+
+        string code = string.Concat(Directory.EnumerateFiles(UiDirectory(), "MainWindow*.cs").Select(File.ReadAllText));
+        Assert.Contains("AutomationProperties.SetName(btnAyuda,", code, StringComparison.Ordinal);
+        Assert.Contains("ToolTipService.SetToolTip(btnAyuda,", code, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// La barra de estado es la cabecera del registro (crítica de diseño, 2026-12-12): una franja en vez de dos, y
+    /// fuera del ScrollViewer de la página para que el progreso siga a la vista en ventanas bajas.
+    /// </summary>
+    [Fact]
+    public void MainWindow_StatusIsTheLogHeader_PinnedOutsideThePage()
+    {
+        var doc = Load("MainWindow");
+        var status = doc.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "txtEstado");
+
+        Assert.Contains(status.Ancestors(), a => a.Name == Presentation + "Expander.Header");
+        Assert.DoesNotContain(status.Ancestors(), a => (string?)a.Attribute(Xaml + "Name") == "ContentScroller");
     }
 
     private static XDocument Load(string window) => XDocument.Load(Path.Combine(UiDirectory(), window + ".xaml"));

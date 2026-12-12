@@ -116,6 +116,14 @@ public sealed partial class MainWindow : Window
             + ContentGrid.Padding.Bottom;
     }
 
+    /// <summary>Ancho de los botones del sistema en la barra de título, en DIP, para no tapar el de Ayuda.</summary>
+    private void UpdateTitleBarInset()
+    {
+        if (Content.XamlRoot is not { } root || root.RasterizationScale <= 0) return;
+        double inset = _appWindow.TitleBar.RightInset / root.RasterizationScale;
+        if (inset > 0) TitleBarRightInset.Width = new GridLength(inset);
+    }
+
     public MainWindow()
     {
         InitializeComponent();
@@ -168,6 +176,15 @@ public sealed partial class MainWindow : Window
         // sobre la barra Windows deja de dibujar el icono del sistema, así que hay que pintarlo a
         // mano o la ventana queda con titulo pero sin marca.
         TitleBarIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(WindowChrome.IconPath));
+
+        // El botón de Ayuda vive en la barra de título, a la izquierda de minimizar/maximizar/cerrar: la columna
+        // de la derecha reserva su hueco. RightInset viene en píxeles físicos y cambia con la escala del monitor.
+        if (Content is FrameworkElement page)
+            page.Loaded += (_, _) =>
+            {
+                UpdateTitleBarInset();
+                Content.XamlRoot.Changed += (_, _) => UpdateTitleBarInset();
+            };
 
         _appWindow.Closing += OnAppWindowClosing;
 

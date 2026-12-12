@@ -35,6 +35,23 @@
         <Setter Property="Padding" Value="16,8" />
     </Style>
 
+    <!-- ── Barra de título ──────────────────────────────────────────────────── -->
+
+    <!-- Botón de solo icono junto a los del sistema (minimizar, maximizar, cerrar): sin fondo ni borde en reposo,
+         como ellos, pero con el realce, el foco visible y el radio de un botón normal. El alto deja 2 px arriba y
+         abajo dentro de los 32 de la barra. -->
+    <Style x:Key="TitleBarButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+    </Style>
+
     <!-- ── Configuración ────────────────────────────────────────────────────── -->
 
     <!-- Título de un grupo de opciones, encima de sus filas. -->

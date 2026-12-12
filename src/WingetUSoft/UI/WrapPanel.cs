@@ -34,6 +34,14 @@ public sealed partial class WrapPanel : Panel
         set => SetValue(VerticalSpacingProperty, value);
     }
 
+    /// <summary>
+    /// Holgura al decidir si un hijo cabe en la fila. Un WrapPanel anidado recibe en Arrange su ancho deseado
+    /// redondeado por el layout rounding, a veces una fracción de píxel por debajo de lo que midió: sin esta
+    /// holgura, el último hijo saltaba de fila en Arrange sin haberlo hecho en Measure y se pintaba encima de lo
+    /// que venía debajo (los filtros dentro de la barra de órdenes).
+    /// </summary>
+    private const double LayoutTolerance = 0.5;
+
     private static void OnSpacingChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         ((WrapPanel)d).InvalidateMeasure();
 
@@ -52,7 +60,7 @@ public sealed partial class WrapPanel : Panel
 
             double neededWidth = rowHasItems ? rowWidth + HorizontalSpacing + size.Width : size.Width;
 
-            if (rowHasItems && neededWidth > availableSize.Width)
+            if (rowHasItems && neededWidth > availableSize.Width + LayoutTolerance)
             {
                 // No cabe en la fila actual: cierra la fila y empieza una nueva con este hijo.
                 totalWidth = Math.Max(totalWidth, rowWidth);
@@ -89,7 +97,7 @@ public sealed partial class WrapPanel : Panel
             Size size = child.DesiredSize;
             double neededWidth = rowHasItems ? x + HorizontalSpacing + size.Width : size.Width;
 
-            if (rowHasItems && neededWidth > finalSize.Width)
+            if (rowHasItems && neededWidth > finalSize.Width + LayoutTolerance)
             {
                 // Salto de fila.
                 y += rowHeight + VerticalSpacing;

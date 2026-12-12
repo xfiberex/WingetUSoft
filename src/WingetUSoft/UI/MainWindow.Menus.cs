@@ -6,6 +6,7 @@ using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
@@ -75,7 +76,9 @@ public sealed partial class MainWindow
         colFuente.Text = L.T("list.colSource");
         colEstado.Text = L.T("list.colStatus");
         UpdateSortIndicators();   // relee el nombre accesible de cada cabecera en el idioma nuevo
-        expLog.Header = L.T("log.header");
+        // La cabecera del registro es la franja de estado: el rótulo va a un lado y al nombre accesible.
+        txtLogHeader.Text = L.T("log.header");
+        AutomationProperties.SetName(expLog, L.T("log.header"));
         activityLog.SetAccessibleName(L.T("log.header"));
         if (!progressRing.IsActive) txtEstado.Text = L.T("status.ready");
         UpdateSelectionDetails();
@@ -90,7 +93,9 @@ public sealed partial class MainWindow
         menuImportarWinget.Text = L.T("menu.importWinget");
         menuVerHistorial.Text = L.T("menu.history");
         menuDesinstalar.Text = L.T("menu.uninstall");
-        CommandLabel.Set(btnAyuda, txtAyudaLabel, L.T("menu.help"));
+        // Solo icono, en la barra de título: el nombre lo anuncia el lector de pantalla y lo enseña el tooltip.
+        AutomationProperties.SetName(btnAyuda, L.T("menu.help"));
+        ToolTipService.SetToolTip(btnAyuda, L.T("menu.help"));
         menuBuscarActualizacion.Text = L.T("menu.checkUpdate");
         menuWhatsNew.Text = L.T("menu.whatsnew");
         menuLicencia.Text = L.T("menu.license");
